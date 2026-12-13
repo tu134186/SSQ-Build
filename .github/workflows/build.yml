@@ -4,11 +4,15 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'out/**'
+      - 'dist/**'
+      - '**.md'
 
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       - name: Checkout
@@ -56,6 +60,14 @@ jobs:
           cp -R "$APP" out/Payload/
           APPNAME=$(basename "$APP" .app)
           chmod +x "out/Payload/$APPNAME.app/$APPNAME"
+          if [ -d "out/Payload/$APPNAME.app/PlugIns" ]; then
+            for EXT in out/Payload/$APPNAME.app/PlugIns/*.appex; do
+              [ -d "$EXT" ] || continue
+              echo "sign extension: $EXT"
+              chmod +x "$EXT/$(basename "$EXT" .appex)"
+              codesign -f -s - "$EXT" || echo "appex sign skipped"
+            done
+          fi
           codesign -f -s - "out/Payload/$APPNAME.app" || echo "adhoc sign skipped"
           cd out
           zip -qry SSQ.ipa Payload

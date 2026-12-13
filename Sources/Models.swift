@@ -86,8 +86,46 @@ struct Ticket: Codable, Identifiable {
     var blue: Int
     var note: String = ""
     var createdAt: Date = Date()
+    /// 买了几倍（2 元一注 × 倍数）
+    var multiple: Int = 1
+    /// 期号 -> 这一注在该期中到的固定奖金（已乘倍数）
+    var history: [String: Int] = [:]
+
+    init(id: UUID = UUID(),
+         reds: [Int],
+         blue: Int,
+         note: String = "",
+         createdAt: Date = Date(),
+         multiple: Int = 1,
+         history: [String: Int] = [:]) {
+        self.id = id
+        self.reds = reds
+        self.blue = blue
+        self.note = note
+        self.createdAt = createdAt
+        self.multiple = multiple
+        self.history = history
+    }
+
+    // 兼容旧版本缓存（没有 multiple / history 字段）
+    enum CodingKeys: String, CodingKey {
+        case id, reds, blue, note, createdAt, multiple, history
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        reds = try c.decodeIfPresent([Int].self, forKey: .reds) ?? []
+        blue = try c.decodeIfPresent(Int.self, forKey: .blue) ?? 0
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        multiple = try c.decodeIfPresent(Int.self, forKey: .multiple) ?? 1
+        history = try c.decodeIfPresent([String: Int].self, forKey: .history) ?? [:]
+    }
 
     var key: String { reds.map { String($0) }.joined(separator: ",") + "|\(blue)" }
+    var cost: Int { 2 * max(1, multiple) }
+    var totalWon: Int { history.values.reduce(0, +) }
 }
 
 /// 一注对上一期开奖的命中情况

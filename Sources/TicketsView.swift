@@ -4,6 +4,8 @@ struct TicketsView: View {
     @EnvironmentObject var store: Store
     @State private var showPicker = false
 
+    private var ledgerCard: some View { LedgerCard() }
+
     private var subtitle: String {
         if store.tickets.isEmpty { return "把买过的号码存进来，开奖自动算" }
         let s = store.summary
@@ -21,9 +23,9 @@ struct TicketsView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "plus")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(F(12, .bold))
                         Text("添加")
-                            .font(.system(size: 12.5, weight: .bold))
+                            .font(F(12.5, .bold))
                     }
                     .foregroundColor(.white)
                     .padding(.horizontal, 13)
@@ -40,9 +42,10 @@ struct TicketsView: View {
                             showPicker = true
                         }
                     } else {
+                        ledgerCard
                         if let d = store.latest {
                             Text("对照第 \(d.code) 期（\(d.shortDate)）开奖结果")
-                                .font(.system(size: 11.5, weight: .medium))
+                                .font(F(11.5, .medium))
                                 .foregroundColor(T.faint)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 4)
@@ -57,9 +60,9 @@ struct TicketsView: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "chart.bar.fill")
-                                    .font(.system(size: 11))
+                                    .font(F(11))
                                 Text("看看最近哪些号码出得多")
-                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .font(F(12.5, .semibold))
                             }
                             .foregroundColor(T.red)
                             .frame(maxWidth: .infinity)
@@ -72,7 +75,7 @@ struct TicketsView: View {
                     }
 
                     Text("彩票中奖是随机的，这里只帮你算，不预测结果。")
-                        .font(.system(size: 11))
+                        .font(F(11))
                         .foregroundColor(T.faint)
                         .multilineTextAlignment(.center)
                         .padding(.top, 8)
@@ -82,8 +85,37 @@ struct TicketsView: View {
             }
         }
         .sheet(isPresented: $showPicker) {
-            NumberPickerView()
+            NumberPickerView().environmentObject(store)
         }
+    }
+}
+
+struct LedgerCard: View {
+    @EnvironmentObject var store: Store
+
+    var body: some View {
+        let l = store.ledger
+        HStack(spacing: 0) {
+            statBlock("累计投入", "\(l.cost) 元", T.ink)
+            Rectangle().fill(T.line).frame(width: 1, height: 26)
+            statBlock("累计中奖", "\(l.won) 元", l.won > 0 ? T.gold : T.ink)
+            Rectangle().fill(T.line).frame(width: 1, height: 26)
+            statBlock("本期", "\(l.thisPeriod) 元", l.thisPeriod > 0 ? T.red : T.ink)
+        }
+        .padding(.vertical, 12)
+        .cardStyle(radius: 15)
+    }
+
+    private func statBlock(_ title: String, _ value: String, _ color: Color) -> some View {
+        VStack(spacing: 3) {
+            Text(title)
+                .font(F(10.5))
+                .foregroundColor(T.faint)
+            Text(value)
+                .font(F(14, .bold, design: .rounded))
+                .foregroundColor(color)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -102,10 +134,26 @@ struct TicketRow: View {
                     }
                     Ball(n: ticket.blue, isBlue: true, size: 26)
                 }
-                if !ticket.note.isEmpty {
-                    Text(ticket.note)
-                        .font(.system(size: 11))
-                        .foregroundColor(T.sub)
+                HStack(spacing: 6) {
+                    if ticket.multiple > 1 {
+                        Text("x\(ticket.multiple)")
+                            .font(F(10, .bold, design: .rounded))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(T.red.opacity(0.85)))
+                    }
+                    if !ticket.note.isEmpty {
+                        Text(ticket.note)
+                            .font(F(11))
+                            .foregroundColor(T.sub)
+                            .lineLimit(1)
+                    }
+                    if ticket.totalWon > 0 {
+                        Text("累计中 \(ticket.totalWon) 元")
+                            .font(F(10.5, .semibold))
+                            .foregroundColor(T.gold)
+                    }
                 }
             }
 
@@ -114,7 +162,7 @@ struct TicketRow: View {
             if let h = hit {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(h.isWinner ? h.levelName : "没中")
-                        .font(.system(size: 12.5, weight: .bold))
+                        .font(F(12.5, .bold))
                         .foregroundColor(h.isWinner ? .white : T.faint)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -122,7 +170,7 @@ struct TicketRow: View {
                             Capsule().fill(h.isWinner ? T.gold : T.bg)
                         )
                     Text(h.isWinner && h.fixedMoney > 0 ? "\(h.fixedMoney) 元" : h.summary)
-                        .font(.system(size: 10.5))
+                        .font(F(10.5))
                         .foregroundColor(h.isWinner ? T.gold : T.faint)
                         .lineLimit(1)
                 }
@@ -136,7 +184,7 @@ struct TicketRow: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(F(14, .bold))
                     .foregroundColor(T.faint)
                     .frame(width: 26, height: 30)
             }
@@ -157,23 +205,23 @@ struct EmptyTicketsCard: View {
                     .fill(T.softRed)
                     .frame(width: 62, height: 62)
                 Image(systemName: "ticket")
-                    .font(.system(size: 26, weight: .light))
+                    .font(F(26, .light))
                     .foregroundColor(T.red)
             }
 
             Text("还没记录号码")
-                .font(.system(size: 15.5, weight: .bold))
+                .font(F(15.5, .bold))
                 .foregroundColor(T.ink)
 
             Text("在彩票店买完两块钱一注，随手把号码存进来。\n以后开奖，打开就能看到中没中。")
-                .font(.system(size: 12.5))
+                .font(F(12.5))
                 .foregroundColor(T.sub)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
 
             Button(action: action) {
                 Text("记一注号码")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(F(14, .bold))
                     .foregroundColor(.white)
                     .padding(.horizontal, 30)
                     .padding(.vertical, 11)
@@ -196,69 +244,76 @@ struct NumberPickerView: View {
     @Environment(\.presentationMode) private var presentationMode
 
     @State private var reds: Set<Int> = []
-    @State private var blue: Int? = nil
+    @State private var blues: Set<Int> = []
     @State private var note: String = ""
+    @State private var multiple: Int = 1
+    @State private var complex: Bool = false
 
-    private var canSave: Bool { reds.count == 6 && blue != nil }
+    private var betCount: Int { Lottery.betCount(reds: reds.count, blues: blues.count) }
+    private var totalCost: Int { betCount * 2 * multiple }
+
+    private var canSave: Bool {
+        if complex {
+            return reds.count >= 6 && reds.count <= 10 && blues.count >= 1 && blues.count <= 3 && betCount > 1
+        }
+        return reds.count == 6 && blues.count == 1
+    }
 
     var body: some View {
         NavigationView {
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
-                    // 预览
-                    VStack(spacing: 8) {
-                        if reds.isEmpty && blue == nil {
-                            Text("点下面的号码选号，红球选 6 个，蓝球选 1 个")
-                                .font(.system(size: 12.5))
-                                .foregroundColor(T.sub)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
-                        } else {
-                            HStack(spacing: 6) {
-                                ForEach(reds.sorted(), id: \.self) { n in
-                                    Ball(n: n, isBlue: false, size: 34)
-                                }
-                                if let b = blue {
-                                    Ball(n: b, isBlue: true, size: 34)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                        }
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity)
-                    .background(T.bg)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 14) {
+                    modeRow
+                    previewBox
 
-                    pickerSection(title: "红球", hint: "已选 \(reds.count)/6") {
+                    pickerSection(title: "红球", hint: complex ? "已选 \(reds.count)/10" : "已选 \(reds.count)/6") {
                         grid(range: 1...33, isBlue: false)
                     }
-
-                    pickerSection(title: "蓝球", hint: blue == nil ? "还没选" : "已选 1 个") {
+                    pickerSection(title: "蓝球", hint: complex ? "已选 \(blues.count)/3" : (blues.isEmpty ? "还没选" : "已选 1 个")) {
                         grid(range: 1...16, isBlue: true)
                     }
+
+                    multipleRow
+                    summaryRow
 
                     Button {
                         randomPick()
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "dice.fill")
-                                .font(.system(size: 13))
-                            Text("机选一注")
-                                .font(.system(size: 14, weight: .bold))
+                                .font(F(13))
+                            Text(complex ? "随机复式" : "机选一注")
+                                .font(F(14, .bold))
                         }
                         .foregroundColor(T.red)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
+                        .padding(.vertical, 12)
                         .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(T.softRed))
                     }
                     .buttonStyle(PressableStyle())
 
                     TextField("备注（选填，比如「彩票店买的」）", text: $note)
-                        .font(.system(size: 13.5))
-                        .padding(13)
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Color.white))
-                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(T.line, lineWidth: 1))
+                        .font(F(13.5))
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(T.card))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(T.line, lineWidth: 1))
+
+                    Button {
+                        save()
+                    } label: {
+                        Text(canSave ? "保存 \(betCount) 注 · 共 \(totalCost) 元" : (complex ? "请选 6-10 个红球 + 1-3 个蓝球" : "请选满 6 红 1 蓝"))
+                            .font(F(15, .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(
+                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                    .fill(canSave ? T.red : T.faint)
+                            )
+                    }
+                    .buttonStyle(PressableStyle())
+                    .disabled(!canSave)
+                    .padding(.bottom, 10)
                 }
                 .padding(16)
             }
@@ -270,25 +325,127 @@ struct NumberPickerView: View {
                     Button("取消") { presentationMode.wrappedValue.dismiss() }
                         .foregroundColor(T.sub)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") { save() }
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(canSave ? T.red : T.faint)
-                        .disabled(!canSave)
-                }
             }
         }
     }
 
+    private var modeRow: some View {
+        HStack(spacing: 8) {
+            modeChip("单式", false)
+            modeChip("复式", true)
+            Spacer()
+            if complex {
+                Text("红球 7-10 个，蓝球 1-3 个")
+                    .font(F(10.5))
+                    .foregroundColor(T.faint)
+            }
+        }
+    }
+
+    private func modeChip(_ title: String, _ value: Bool) -> some View {
+        let selected = complex == value
+        return Button {
+            complex = value
+            if !complex {
+                if reds.count > 6 {
+                    reds = Set(Array(reds).prefix(6))
+                }
+                if blues.count > 1 {
+                    blues = Set(Array(blues).prefix(1))
+                }
+            }
+        } label: {
+            Text(title)
+                .font(F(13, .semibold))
+                .foregroundColor(selected ? .white : T.sub)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(
+                    Capsule().fill(selected ? T.red : T.card)
+                )
+                .overlay(Capsule().strokeBorder(selected ? Color.clear : T.line, lineWidth: 1))
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    private var previewBox: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if reds.isEmpty && blues.isEmpty {
+                Text("红球选 6 个，蓝球选 1 个" + (complex ? "（复式可多选）" : ""))
+                    .font(F(12.5))
+                    .foregroundColor(T.sub)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                    ForEach(reds.sorted(), id: \.self) { n in
+                        Ball(n: n, isBlue: false, size: 32)
+                    }
+                    ForEach(blues.sorted(), id: \.self) { n in
+                        Ball(n: n, isBlue: true, size: 32)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(T.bg)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private var multipleRow: some View {
+        HStack(spacing: 8) {
+            Text("倍数")
+                .font(F(13, .semibold))
+                .foregroundColor(T.ink)
+            ForEach([1, 2, 3, 5], id: \.self) { m in
+                Button {
+                    multiple = m
+                } label: {
+                    Text("x\(m)")
+                        .font(F(12.5, .bold, design: .rounded))
+                        .foregroundColor(multiple == m ? .white : T.sub)
+                        .frame(width: 44, height: 30)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(multiple == m ? T.red : T.card)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .strokeBorder(multiple == m ? Color.clear : T.line, lineWidth: 1)
+                        )
+                }
+                .buttonStyle(PressableStyle())
+            }
+            Spacer()
+        }
+    }
+
+    private var summaryRow: some View {
+        HStack {
+            Text(complex ? "复式注数" : "本注花费")
+                .font(F(12))
+                .foregroundColor(T.sub)
+            Spacer()
+            Text(complex ? "\(betCount) 注 · 共 \(totalCost) 元" : "\(totalCost) 元")
+                .font(F(13, .bold, design: .rounded))
+                .foregroundColor(T.ink)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(T.bg)
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+
     private func pickerSection<Content: View>(title: String, hint: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
-                    .font(.system(size: 13.5, weight: .bold))
+                    .font(F(13.5, .bold))
                     .foregroundColor(T.ink)
                 Spacer()
                 Text(hint)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(F(11, .medium))
                     .foregroundColor(T.faint)
             }
             content()
@@ -296,14 +453,14 @@ struct NumberPickerView: View {
     }
 
     private func grid(range: ClosedRange<Int>, isBlue: Bool) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 7) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
             ForEach(Array(range), id: \.self) { n in
-                let selected = isBlue ? (blue == n) : reds.contains(n)
+                let selected = isBlue ? blues.contains(n) : reds.contains(n)
                 Button {
-                    toggle(n, isBlue: isBlue)
+                    if isBlue { toggleBlue(n) } else { toggleRed(n) }
                 } label: {
                     Text(String(format: "%02d", n))
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(F(13, .bold, design: .rounded))
                         .foregroundColor(selected ? .white : (isBlue ? T.blue : T.red))
                         .frame(maxWidth: .infinity)
                         .frame(height: 34)
@@ -321,30 +478,57 @@ struct NumberPickerView: View {
         }
     }
 
-    private func toggle(_ n: Int, isBlue: Bool) {
-        if isBlue {
-            blue = (blue == n) ? nil : n
+    private func toggleRed(_ n: Int) {
+        if reds.contains(n) {
+            reds.remove(n)
+        } else if reds.count < (complex ? 10 : 6) {
+            reds.insert(n)
         } else {
-            if reds.contains(n) {
-                reds.remove(n)
-            } else if reds.count < 6 {
-                reds.insert(n)
+            store.toast = complex ? "复式最多选 10 个红球" : "红球最多选 6 个"
+        }
+    }
+
+    private func toggleBlue(_ n: Int) {
+        if complex {
+            if blues.contains(n) {
+                blues.remove(n)
+            } else if blues.count < 3 {
+                blues.insert(n)
             } else {
-                store.toast = "红球最多选 6 个"
+                store.toast = "复式最多选 3 个蓝球"
             }
+        } else {
+            blues = [n]
         }
     }
 
     private func randomPick() {
         var pool = Array(1...33)
         pool.shuffle()
-        reds = Set(pool.prefix(6))
-        blue = Int.random(in: 1...16)
+        reds = Set(pool.prefix(complex ? 8 : 6))
+        var bpool = Array(1...16)
+        bpool.shuffle()
+        blues = Set(bpool.prefix(complex ? 2 : 1))
     }
 
     private func save() {
-        guard let b = blue, reds.count == 6 else { return }
-        store.addTicket(reds: Array(reds), blue: b, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
-        presentationMode.wrappedValue.dismiss()
+        if complex {
+            let added = store.addComplex(
+                reds: Array(reds),
+                blues: Array(blues),
+                multiple: multiple,
+                note: note.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
+            if added > 0 { presentationMode.wrappedValue.dismiss() }
+        } else {
+            guard let b = blues.first else { return }
+            let ok = store.addTicket(
+                reds: Array(reds),
+                blue: b,
+                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                multiple: multiple
+            )
+            if ok { presentationMode.wrappedValue.dismiss() }
+        }
     }
 }

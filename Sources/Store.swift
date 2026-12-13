@@ -16,6 +16,9 @@ final class Store: ObservableObject {
     @Published var lastUpdated: Date?
     @Published var tab: HomeTab = .latest
     @Published var toast: String?
+    @Published var aiPick: AIPick?
+    @Published var aiLoading = false
+    @Published var aiError: String?
 
     private let cacheKey = "ssq_draws_v1"
     private let cacheTimeKey = "ssq_draws_time_v1"
@@ -26,13 +29,12 @@ final class Store: ObservableObject {
         loadTickets()
     }
 
-    // MARK: - 数据
+    // MARK: - 开奖数据
 
     var latest: Draw? { draws.first }
 
     var nextDrawDate: Date { DrawSchedule.nextDraw() }
 
-    /// 该出新一期了吗？（最近一次开奖时间已过，但最新数据的日期还没到）
     var shouldHaveNewDraw: Bool {
         guard let latest = latest else { return false }
         let lastTime = DrawSchedule.lastDrawTime()
@@ -40,7 +42,6 @@ final class Store: ObservableObject {
         f.timeZone = TimeZone(identifier: "Asia/Shanghai")
         f.dateFormat = "yyyy-MM-dd"
         let lastDay = f.string(from: lastTime)
-        // 最新一期开奖日比最近一次开奖日早，说明新一期还没刷出来
         return latest.dateText < lastDay
     }
 
@@ -50,6 +51,7 @@ final class Store: ObservableObject {
         loading = true
         do {
             let list = try await Api.fetch(limit: 100)
+            let oldLatest = draws.first?.code
             var map: [String: Draw] = [:]
             for d in list { map[d.code] = d }
             for d in draws where map[d.code] == nil { map[d.code] = d }
@@ -57,6 +59,13 @@ final class Store: ObservableObject {
             lastUpdated = Date()
             errorText = nil
             saveCache()
+
+            if let d = draws.first {
+                recordHits(draw: d)
+                if oldLatest != nil && oldLatest != d.code {
+                    notifyWinners(draw: d)
+                }
+            }
         } catch {
             if !silent || draws.isEmpty {
                 errorText = (error as? ApiError)?.errorDescription ?? "刷新失败，稍后再试"
@@ -65,17 +74,62 @@ final class Store: ObservableObject {
         loading = false
     }
 
+    /// 把每注在最新一期的中奖金额写进历史（只在有奖时记）
+    private func recordHits(draw: Draw) {
+        var changed = false
+        for i in tickets.indices {
+            if tickets[i].history[draw.code] != nil { continue }
+            let h = Judge.hit(ticket: tickets[i], draw: draw)
+            if h.isWinner {
+                tickets[i].history[draw.code] = h.fixedMoney * max(1, tickets[i].multiple)
+                changed = true
+            }
+        }
+        if changed { saveTickets() }
+    }
+
+    private func notifyWinners(draw: Draw) {
+        guard AppPref.notifyWin, !tickets.isEmpty else { return }
+        let winners: [(Ticket, HitInfo)] = tickets.compactMap { t in
+            let h = Judge.hit(ticket: t, draw: draw)
+            return h.isWinner ? (t, h) : nil
+        }
+        guard !winners.isEmpty else { return }
+        Notifier.shared.postWin(draw: draw, winners: winners)
+        Notifier.shared.scheduleClaimReminder()
+    }
+
     // MARK: - 我的号码
 
-    func addTicket(reds: [Int], blue: Int, note: String = "") {
-        let t = Ticket(reds: reds.sorted(), blue: blue, note: note)
+    @discardableResult
+    func addTicket(reds: [Int], blue: Int, note: String = "", multiple: Int = 1, silent: Bool = false) -> Bool {
+        let m = max(1, min(99, multiple))
+        let t = Ticket(reds: reds.sorted(), blue: blue, note: note, multiple: m)
         if tickets.contains(where: { $0.reds.sorted() == t.reds && $0.blue == t.blue }) {
-            toast = "这注号码已经有了"
-            return
+            if !silent { toast = "这注号码已经有了" }
+            return false
         }
         tickets.insert(t, at: 0)
         saveTickets()
-        toast = "已保存 1 注"
+        if !silent { toast = "已保存 1 注" }
+        if let d = latest { recordHits(draw: d) }
+        return true
+    }
+
+    /// 复式：拆成多注保存，返回保存注数
+    @discardableResult
+    func addComplex(reds: [Int], blues: [Int], multiple: Int, note: String = "") -> Int {
+        let combos = Lottery.combinations(reds.sorted(), 6)
+        var added = 0
+        for combo in combos {
+            for b in blues.sorted() {
+                if addTicket(reds: combo, blue: b, note: note.isEmpty ? "复式" : note, multiple: multiple, silent: true) {
+                    added += 1
+                }
+            }
+        }
+        toast = added > 0 ? "已保存 \(added) 注" : "这些号码都已经记过了"
+        return added
     }
 
     func deleteTicket(_ t: Ticket) {
@@ -93,7 +147,32 @@ final class Store: ObservableObject {
         return Judge.hit(ticket: t, draw: d)
     }
 
-    /// 所有号码的汇总：中奖注数 / 总共花了多少 / 中了多少
+    // MARK: - 账本
+
+    struct Ledger {
+        var cost: Int = 0
+        var won: Int = 0
+        var thisPeriod: Int = 0
+        var tickets: Int = 0
+    }
+
+    var ledger: Ledger {
+        var l = Ledger()
+        l.tickets = tickets.count
+        var won = 0
+        for t in tickets {
+            l.cost += t.cost
+            won += t.history.values.reduce(0, +)
+        }
+        l.won = won
+        if let d = latest {
+            for t in tickets {
+                if let v = t.history[d.code] { l.thisPeriod += v }
+            }
+        }
+        return l
+    }
+
     struct Summary {
         var totalWinner = 0
         var totalMoney = 0
@@ -106,11 +185,55 @@ final class Store: ObservableObject {
             guard let h = hit(for: t) else { continue }
             if h.isWinner {
                 s.totalWinner += 1
-                s.totalMoney += h.fixedMoney
+                s.totalMoney += h.fixedMoney * max(1, t.multiple)
                 if s.bestLevel == 0 || h.level < s.bestLevel { s.bestLevel = h.level }
             }
         }
         return s
+    }
+
+    // MARK: - 导入导出
+
+    var exportText: String { TicketCodec.encode(tickets) }
+
+    @discardableResult
+    func importText(_ text: String) -> Int {
+        let parsed = TicketCodec.decode(text)
+        var added = 0
+        for t in parsed {
+            if tickets.contains(where: { $0.reds.sorted() == t.reds.sorted() && $0.blue == t.blue }) {
+                continue
+            }
+            tickets.append(t)
+            added += 1
+        }
+        if added > 0 {
+            tickets.sort { $0.createdAt > $1.createdAt }
+            saveTickets()
+            if let d = latest { recordHits(draw: d) }
+        }
+        toast = added > 0 ? "导入了 \(added) 注" : "没有可导入的新号码"
+        return added
+    }
+
+    // MARK: - AI 选号
+
+    @MainActor
+    func runAIPick() async {
+        if aiLoading { return }
+        aiLoading = true
+        aiError = nil
+        do {
+            let pick = try await AISelector.pick(
+                draws: draws,
+                key: AppPref.aiKey,
+                model: AppPref.aiModel
+            )
+            aiPick = pick
+        } catch {
+            aiError = (error as? AIError)?.errorDescription ?? "AI 选号失败，再试一次"
+        }
+        aiLoading = false
     }
 
     // MARK: - 缓存

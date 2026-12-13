@@ -34,7 +34,7 @@ struct StatsView: View {
                         Text("\(recentCount) 期")
                         Image(systemName: "chevron.down")
                     }
-                    .font(.system(size: 12, weight: .bold))
+                    .font(F(12, .bold))
                     .foregroundColor(T.red)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
@@ -50,9 +50,11 @@ struct StatsView: View {
                     } else {
                         redCard
                         blueCard
+                        omissionCard
                         randomCard
+                        aiCard
                         Text("统计只反映过去的开奖，不代表下期会出。买彩票量力而行。")
-                            .font(.system(size: 11))
+                            .font(F(11))
                             .foregroundColor(T.faint)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 12)
@@ -69,11 +71,11 @@ struct StatsView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("红球热度")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(F(14, .bold))
                     .foregroundColor(T.ink)
                 Spacer()
                 Text("次数越多颜色越深")
-                    .font(.system(size: 10.5))
+                    .font(F(10.5))
                     .foregroundColor(T.faint)
             }
 
@@ -83,10 +85,10 @@ struct StatsView: View {
                     let ratio = maxRed > 0 ? CGFloat(c) / CGFloat(maxRed) : 0
                     VStack(spacing: 1) {
                         Text(String(format: "%02d", n))
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .font(F(13, .heavy, design: .rounded))
                             .foregroundColor(T.red)
                         Text("\(c)")
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .font(F(10, .semibold, design: .rounded))
                             .foregroundColor(T.red.opacity(0.75))
                     }
                     .frame(maxWidth: .infinity)
@@ -108,7 +110,7 @@ struct StatsView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("蓝球热度")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(F(14, .bold))
                     .foregroundColor(T.ink)
                 Spacer()
             }
@@ -119,10 +121,10 @@ struct StatsView: View {
                     let ratio = maxBlue > 0 ? CGFloat(c) / CGFloat(maxBlue) : 0
                     VStack(spacing: 1) {
                         Text(String(format: "%02d", n))
-                            .font(.system(size: 12.5, weight: .heavy, design: .rounded))
+                            .font(F(12.5, .heavy, design: .rounded))
                             .foregroundColor(T.blue)
                         Text("\(c)")
-                            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                            .font(F(9.5, .semibold, design: .rounded))
                             .foregroundColor(T.blue.opacity(0.75))
                     }
                     .frame(maxWidth: .infinity)
@@ -142,7 +144,7 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("随机来一注")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(F(14, .bold))
                     .foregroundColor(T.ink)
                 Spacer()
                 Button {
@@ -150,9 +152,9 @@ struct StatsView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "dice.fill")
-                            .font(.system(size: 11))
+                            .font(F(11))
                         Text("换一注")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(F(12, .bold))
                     }
                     .foregroundColor(T.red)
                 }
@@ -160,7 +162,7 @@ struct StatsView: View {
 
             if picked.isEmpty {
                 Text("手气好的时候点一下，随机出一注 6+1")
-                    .font(.system(size: 12))
+                    .font(F(12))
                     .foregroundColor(T.sub)
             } else {
                 BallsRow(reds: picked, blue: pickedBlue, spacing: 7, maxSize: 38)
@@ -172,7 +174,7 @@ struct StatsView: View {
                     store.tab = .tickets
                 } label: {
                     Text("保存这注")
-                        .font(.system(size: 13.5, weight: .bold))
+                        .font(F(13.5, .bold))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
@@ -180,6 +182,173 @@ struct StatsView: View {
                 }
                 .buttonStyle(PressableStyle())
             }
+        }
+        .padding(15)
+        .cardStyle()
+    }
+
+
+    // MARK: - 遗漏值
+
+    private var omissionCard: some View {
+        let redOmit = omission(recent, blue: false)
+        let blueOmit = omission(recent, blue: true)
+        let maxRedOmit = redOmit.values.max() ?? 1
+        let maxBlueOmit = blueOmit.values.max() ?? 1
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("遗漏值")
+                    .font(F(14, .bold))
+                    .foregroundColor(T.ink)
+                Spacer()
+                Text("多少期没出了，越大越「冷」")
+                    .font(F(10.5))
+                    .foregroundColor(T.faint)
+            }
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
+                ForEach(1...33, id: \.self) { n in
+                    let v = redOmit[n] ?? recent.count
+                    VStack(spacing: 1) {
+                        Text(String(format: "%02d", n))
+                            .font(F(12, .heavy, design: .rounded))
+                            .foregroundColor(T.red)
+                        Text(v == 0 ? "本期" : "\(v)")
+                            .font(F(9.5, .semibold, design: .rounded))
+                            .foregroundColor(v == 0 ? T.gold : T.red.opacity(0.7))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(T.red.opacity(0.05 + 0.16 * (maxRedOmit > 0 ? CGFloat(v) / CGFloat(maxRedOmit) : 0)))
+                    )
+                }
+            }
+
+            Text("蓝球遗漏")
+                .font(F(12, .semibold))
+                .foregroundColor(T.sub)
+                .padding(.top, 2)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 8), spacing: 6) {
+                ForEach(1...16, id: \.self) { n in
+                    let v = blueOmit[n] ?? recent.count
+                    VStack(spacing: 1) {
+                        Text(String(format: "%02d", n))
+                            .font(F(11.5, .heavy, design: .rounded))
+                            .foregroundColor(T.blue)
+                        Text(v == 0 ? "本期" : "\(v)")
+                            .font(F(9, .semibold, design: .rounded))
+                            .foregroundColor(v == 0 ? T.gold : T.blue.opacity(0.7))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(T.blue.opacity(0.05 + 0.16 * (maxBlueOmit > 0 ? CGFloat(v) / CGFloat(maxBlueOmit) : 0)))
+                    )
+                }
+            }
+        }
+        .padding(15)
+        .cardStyle()
+    }
+
+    // MARK: - AI 选号
+
+    private var aiCard: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .font(F(12, .semibold))
+                    .foregroundColor(T.red)
+                Text("AI 参考选号")
+                    .font(F(14, .bold))
+                    .foregroundColor(T.ink)
+                Spacer()
+                Text("DeepSeek")
+                    .font(F(10, .semibold))
+                    .foregroundColor(T.faint)
+            }
+
+            if !AppPref.hasAIKey {
+                Text("还没填 DeepSeek API Key。到右上角齿轮 →「DeepSeek AI 选号」里填自己的 Key，就能让 AI 按最近 50 期数据给一注参考。")
+                    .font(F(11.5))
+                    .foregroundColor(T.sub)
+                    .lineSpacing(3)
+            } else if let pick = store.aiPick {
+                BallsRow(reds: pick.reds, blue: pick.blue, spacing: 6, maxSize: 36)
+                    .padding(.top, 2)
+                Text(pick.reason)
+                    .font(F(11.5))
+                    .foregroundColor(T.sub)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 8) {
+                    Button {
+                        Task { await store.runAIPick() }
+                    } label: {
+                        Text(store.aiLoading ? "思考中…" : "再来一注")
+                            .font(F(13, .semibold))
+                            .foregroundColor(T.red)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(T.softRed))
+                    }
+                    .buttonStyle(PressableStyle())
+                    .disabled(store.aiLoading)
+
+                    Button {
+                        store.addTicket(reds: pick.reds, blue: pick.blue, note: "AI 参考")
+                    } label: {
+                        Text("保存这注")
+                            .font(F(13, .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(T.red))
+                    }
+                    .buttonStyle(PressableStyle())
+                }
+            } else {
+                Text("按最近 50 期的热度、遗漏、奇偶/大小比例，让 DeepSeek 给一注参考号码。慢的话要等 10 秒。")
+                    .font(F(11.5))
+                    .foregroundColor(T.sub)
+                    .lineSpacing(3)
+
+                Button {
+                    Task { await store.runAIPick() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if store.aiLoading {
+                            ProgressView().scaleEffect(0.7).tint(.white)
+                        }
+                        Text(store.aiLoading ? "AI 正在选号…" : "让 AI 选一注")
+                            .font(F(13.5, .bold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(store.aiLoading ? T.faint : T.red)
+                    )
+                }
+                .buttonStyle(PressableStyle())
+                .disabled(store.aiLoading)
+            }
+
+            if let e = store.aiError {
+                Text(e)
+                    .font(F(11))
+                    .foregroundColor(T.red)
+            }
+
+            Text("彩票是独立随机事件，AI 号码只是参考，不能预测结果。")
+                .font(F(10))
+                .foregroundColor(T.faint)
         }
         .padding(15)
         .cardStyle()

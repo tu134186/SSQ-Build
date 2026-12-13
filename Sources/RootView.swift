@@ -12,6 +12,12 @@ struct SSQApp: App {
 struct RootView: View {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
+    @AppStorage("dark_mode") private var darkMode = false
+    @AppStorage("font_scale") private var fontScaleValue = 1.0
+
+    private var appearanceKey: String {
+        "\(darkMode)-\(fontScaleValue)"
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -33,7 +39,7 @@ struct RootView: View {
 
             if let toast = store.toast {
                 Text(toast)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(F(13, .semibold))
                     .foregroundColor(.white)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
@@ -43,10 +49,13 @@ struct RootView: View {
                     .zIndex(10)
             }
         }
+        .id(appearanceKey)
         .environmentObject(store)
-        .preferredColorScheme(.light)
+        .preferredColorScheme(darkMode ? .dark : .light)
         .animation(.easeInOut(duration: 0.18), value: store.tab)
         .onAppear {
+            Notifier.shared.setup()
+            Notifier.shared.syncDrawReminders(enabled: AppPref.notifyDraw)
             Task { await store.refresh(silent: true) }
         }
         .onReceive(Timer.publish(every: 180, on: .main, in: .common).autoconnect()) { _ in
@@ -97,9 +106,9 @@ struct BottomBar: View {
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: item.icon)
-                            .font(.system(size: 19, weight: .semibold))
+                            .font(F(19, .semibold))
                         Text(item.name)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(F(10, .semibold))
                     }
                     .foregroundColor(store.tab == item.tab ? T.red : T.faint)
                     .frame(maxWidth: .infinity)
@@ -141,10 +150,10 @@ struct PageHeader<Trailing: View>: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 25, weight: .heavy))
+                    .font(F(25, .heavy))
                     .foregroundColor(T.ink)
                 Text(subtitle)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(F(12, .medium))
                     .foregroundColor(T.sub)
             }
             Spacer(minLength: 8)
@@ -172,7 +181,7 @@ struct RefreshButton: View {
             Task { await store.refresh() }
         } label: {
             Image(systemName: "arrow.clockwise")
-                .font(.system(size: 15, weight: .bold))
+                .font(F(15, .bold))
                 .foregroundColor(T.red)
                 .rotationEffect(Angle(degrees: spinning ? 360 : 0))
                 .frame(width: 38, height: 38)
@@ -200,9 +209,9 @@ struct ErrorBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 12))
+                .font(F(12))
             Text(text)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(F(12.5, .medium))
             Spacer()
         }
         .foregroundColor(Color(red: 0.65, green: 0.38, blue: 0.05))
@@ -228,7 +237,7 @@ struct FooterNote: View {
             Text("数据来源：中国福利彩票发行管理中心")
             Text(updatedText)
         }
-        .font(.system(size: 11))
+        .font(F(11))
         .foregroundColor(T.faint)
         .frame(maxWidth: .infinity)
         .padding(.top, 6)

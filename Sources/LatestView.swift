@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LatestView: View {
     @EnvironmentObject var store: Store
+    @State private var showSettings = false
 
     private var subtitle: String {
         if let d = store.latest {
@@ -13,7 +14,10 @@ struct LatestView: View {
     var body: some View {
         VStack(spacing: 0) {
             PageHeader("双色球", subtitle: subtitle) {
-                RefreshButton()
+                HStack(spacing: 8) {
+                    SettingsButton { showSettings = true }
+                    RefreshButton()
+                }
             }
 
             ScrollView(showsIndicators: false) {
@@ -44,6 +48,24 @@ struct LatestView: View {
                 .padding(.bottom, 26)
             }
         }
+        .sheet(isPresented: $showSettings) {
+            SettingsView().environmentObject(store)
+        }
+    }
+}
+
+struct SettingsButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "gearshape.fill")
+                .font(F(15, .semibold))
+                .foregroundColor(T.sub)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(T.card))
+                .overlay(Circle().strokeBorder(T.line, lineWidth: 1))
+        }
+        .buttonStyle(PressableStyle())
     }
 }
 
@@ -57,15 +79,15 @@ struct DrawCard: View {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("第 \(draw.code) 期")
-                        .font(.system(size: 17, weight: .heavy))
+                        .font(F(17, .heavy))
                         .foregroundColor(T.ink)
                     Text(draw.dateLine)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(F(12, .medium))
                         .foregroundColor(T.sub)
                 }
                 Spacer()
                 Text("已开奖")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(F(11, .bold))
                     .foregroundColor(T.red)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
@@ -96,10 +118,10 @@ struct DrawCard: View {
     private func infoBlock(title: String, value: String) -> some View {
         VStack(spacing: 3) {
             Text(title)
-                .font(.system(size: 11, weight: .medium))
+                .font(F(11, .medium))
                 .foregroundColor(T.faint)
             Text(value)
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(F(14, .bold, design: .rounded))
                 .foregroundColor(T.ink)
         }
         .frame(maxWidth: .infinity)
@@ -127,14 +149,14 @@ struct CountdownCard: View {
         return VStack(spacing: 12) {
             HStack(spacing: 6) {
                 Image(systemName: "clock.fill")
-                    .font(.system(size: 11))
+                    .font(F(11))
                     .foregroundColor(T.red)
                 Text("距下期开奖")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(F(12.5, .semibold))
                     .foregroundColor(T.ink)
                 Spacer()
                 Text("\(DrawSchedule.dateTimeText(next)) \(DrawSchedule.weekdayName(next))")
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(F(11.5, .medium))
                     .foregroundColor(T.sub)
             }
 
@@ -148,7 +170,7 @@ struct CountdownCard: View {
             }
 
             Text("双色球每周二、四、日 21:15 开奖")
-                .font(.system(size: 10.5))
+                .font(F(10.5))
                 .foregroundColor(T.faint)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -163,11 +185,11 @@ struct TimeBox: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(F(20, .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(T.ink)
             Text(unit)
-                .font(.system(size: 10, weight: .medium))
+                .font(F(10, .medium))
                 .foregroundColor(T.faint)
         }
         .frame(maxWidth: .infinity)
@@ -187,17 +209,17 @@ struct PendingBar: View {
                 .scaleEffect(0.7)
             VStack(alignment: .leading, spacing: 2) {
                 Text("这一期正在统计中")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(F(13, .semibold))
                     .foregroundColor(T.ink)
                 Text("刚开完奖，官方数据一般 1 分钟内发布，稍等一下")
-                    .font(.system(size: 11))
+                    .font(F(11))
                     .foregroundColor(T.sub)
             }
             Spacer()
             Button("刷新") {
                 Task { await store.refresh() }
             }
-            .font(.system(size: 12, weight: .bold))
+            .font(F(12, .bold))
             .foregroundColor(T.red)
         }
         .padding(14)
@@ -221,24 +243,24 @@ struct TicketSummaryCard: View {
                     Circle().fill(s.totalWinner > 0 ? T.gold.opacity(0.16) : T.bg)
                         .frame(width: 42, height: 42)
                     Image(systemName: s.totalWinner > 0 ? "trophy.fill" : "ticket.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(F(17, .semibold))
                         .foregroundColor(s.totalWinner > 0 ? T.gold : T.sub)
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
                     if s.totalWinner > 0 {
                         Text("我的 \(store.tickets.count) 注里，有 \(s.totalWinner) 注中奖了")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(F(14, .bold))
                             .foregroundColor(T.ink)
                         Text(bestLine(s))
-                            .font(.system(size: 11.5))
+                            .font(F(11.5))
                             .foregroundColor(T.sub)
                     } else {
                         Text("我的 \(store.tickets.count) 注，这期没有中奖")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(F(14, .semibold))
                             .foregroundColor(T.ink)
                         Text("别灰心，下期继续 · 点这里管理号码")
-                            .font(.system(size: 11.5))
+                            .font(F(11.5))
                             .foregroundColor(T.sub)
                     }
                 }
@@ -246,7 +268,7 @@ struct TicketSummaryCard: View {
                 Spacer(minLength: 4)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(F(12, .bold))
                     .foregroundColor(T.faint)
             }
             .padding(14)
@@ -287,7 +309,7 @@ struct PrizeCard: View {
         VStack(spacing: 0) {
             HStack {
                 Text("本期中奖情况")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(F(14, .bold))
                     .foregroundColor(T.ink)
                 Spacer()
                 if prizes.count > 3 {
@@ -298,7 +320,7 @@ struct PrizeCard: View {
                             Text(expanded ? "收起" : "全部奖项")
                             Image(systemName: expanded ? "chevron.up" : "chevron.down")
                         }
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(F(11.5, .semibold))
                         .foregroundColor(T.red)
                     }
                 }
@@ -314,10 +336,10 @@ struct PrizeCard: View {
             if let content = draw.content, !content.isEmpty {
                 HStack(spacing: 6) {
                     Image(systemName: "mappin.circle.fill")
-                        .font(.system(size: 11))
+                        .font(F(11))
                         .foregroundColor(T.faint)
                     Text("一等奖分布：\(content)")
-                        .font(.system(size: 11))
+                        .font(F(11))
                         .foregroundColor(T.sub)
                         .lineLimit(2)
                     Spacer()
@@ -335,18 +357,18 @@ struct PrizeCard: View {
     private func prizeRow(_ p: Prize) -> some View {
         HStack(spacing: 8) {
             Text(p.levelName)
-                .font(.system(size: 13, weight: .semibold))
+                .font(F(13, .semibold))
                 .foregroundColor(p.type <= 2 ? T.red : T.ink)
                 .frame(width: 58, alignment: .leading)
             Text(p.num > 0 ? "\(p.num) 注" : "0 注")
-                .font(.system(size: 12))
+                .font(F(12))
                 .foregroundColor(T.sub)
             Spacer()
             Text(p.money > 0 ? moneyText(p.money) : "--")
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(F(13, .bold, design: .rounded))
                 .foregroundColor(p.type <= 2 ? T.red : T.ink)
             Text("/注")
-                .font(.system(size: 10))
+                .font(F(10))
                 .foregroundColor(T.faint)
         }
         .padding(.horizontal, 16)
@@ -361,7 +383,7 @@ struct LoadingCard: View {
         VStack(spacing: 12) {
             ProgressView()
             Text("正在获取最新开奖结果…")
-                .font(.system(size: 13))
+                .font(F(13))
                 .foregroundColor(T.sub)
         }
         .frame(maxWidth: .infinity)
@@ -376,19 +398,19 @@ struct EmptyCard: View {
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 34, weight: .light))
+                .font(F(34, .light))
                 .foregroundColor(T.faint)
             Text("还没拿到开奖数据")
-                .font(.system(size: 15, weight: .semibold))
+                .font(F(15, .semibold))
                 .foregroundColor(T.ink)
             Text("检查一下网络，然后点下面的按钮")
-                .font(.system(size: 12.5))
+                .font(F(12.5))
                 .foregroundColor(T.sub)
             Button {
                 Task { await store.refresh() }
             } label: {
                 Text("重新获取")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(F(14, .bold))
                     .foregroundColor(.white)
                     .padding(.horizontal, 26)
                     .padding(.vertical, 11)

@@ -53,11 +53,11 @@ struct HistoryRow: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 6) {
                 Text("第 \(draw.code) 期")
-                    .font(.system(size: 13.5, weight: .bold))
+                    .font(F(13.5, .bold))
                     .foregroundColor(T.ink)
                 if isLatest {
                     Text("最新")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(F(9, .bold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -65,7 +65,7 @@ struct HistoryRow: View {
                 }
                 if let b = hitBadge {
                     Text(b)
-                        .font(.system(size: 9, weight: .bold))
+                        .font(F(9, .bold))
                         .foregroundColor(T.gold)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -73,7 +73,7 @@ struct HistoryRow: View {
                 }
                 Spacer()
                 Text(draw.shortDateLine)
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(F(11.5, .medium))
                     .foregroundColor(T.sub)
             }
 
@@ -103,14 +103,14 @@ struct DrawDetailView: View {
             VStack(spacing: 0) {
                 HStack {
                     Text("开奖详情")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(F(17, .bold))
                         .foregroundColor(T.ink)
                     Spacer()
                     Button {
                         presentationMode.wrappedValue.dismiss()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 24))
+                            .font(F(24))
                             .foregroundColor(T.faint)
                     }
                 }
@@ -122,10 +122,10 @@ struct DrawDetailView: View {
                     VStack(spacing: 14) {
                         VStack(spacing: 12) {
                             Text("第 \(draw.code) 期")
-                                .font(.system(size: 15, weight: .bold))
+                                .font(F(15, .bold))
                                 .foregroundColor(T.ink)
                             Text("开奖日期 " + draw.dateLine)
-                                .font(.system(size: 11.5))
+                                .font(F(11.5))
                                 .foregroundColor(T.sub)
 
                             BallsRow(reds: draw.reds, blue: draw.blueNum, spacing: 8, maxSize: 44)
@@ -145,7 +145,7 @@ struct DrawDetailView: View {
                         VStack(spacing: 0) {
                             HStack {
                                 Text("各奖项")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .font(F(14, .bold))
                                     .foregroundColor(T.ink)
                                 Spacer()
                             }
@@ -156,18 +156,18 @@ struct DrawDetailView: View {
                             ForEach((draw.prizegrades ?? []).filter { $0.type >= 1 && $0.type <= 6 }) { p in
                                 HStack(spacing: 8) {
                                     Text(p.levelName)
-                                        .font(.system(size: 13, weight: .semibold))
+                                        .font(F(13, .semibold))
                                         .foregroundColor(p.type <= 2 ? T.red : T.ink)
                                         .frame(width: 58, alignment: .leading)
                                     Text("\(p.num) 注")
-                                        .font(.system(size: 12))
+                                        .font(F(12))
                                         .foregroundColor(T.sub)
                                     Spacer()
                                     Text(p.money > 0 ? moneyText(p.money) : "--")
-                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .font(F(13, .bold, design: .rounded))
                                         .foregroundColor(p.type <= 2 ? T.red : T.ink)
                                     Text("/注")
-                                        .font(.system(size: 10))
+                                        .font(F(10))
                                         .foregroundColor(T.faint)
                                 }
                                 .padding(.horizontal, 16)
@@ -181,10 +181,10 @@ struct DrawDetailView: View {
                         if let content = draw.content, !content.isEmpty {
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "mappin.circle.fill")
-                                    .font(.system(size: 13))
+                                    .font(F(13))
                                     .foregroundColor(T.red)
                                 Text("一等奖分布：\(content)")
-                                    .font(.system(size: 12.5))
+                                    .font(F(12.5))
                                     .foregroundColor(T.ink)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer()
@@ -196,7 +196,7 @@ struct DrawDetailView: View {
                         MyTicketHits(draw: draw)
 
                         Text("数据来源：中国福利彩票发行管理中心")
-                            .font(.system(size: 11))
+                            .font(F(11))
                             .foregroundColor(T.faint)
                             .padding(.top, 2)
                     }
@@ -210,10 +210,10 @@ struct DrawDetailView: View {
     private func statBlock(_ title: String, _ value: String) -> some View {
         VStack(spacing: 3) {
             Text(title)
-                .font(.system(size: 11))
+                .font(F(11))
                 .foregroundColor(T.faint)
             Text(value)
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(F(14, .bold, design: .rounded))
                 .foregroundColor(T.ink)
         }
         .frame(maxWidth: .infinity)
@@ -235,7 +235,7 @@ struct MyTicketHits: View {
                 VStack(spacing: 0) {
                     HStack {
                         Text("我的号码在这一期")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(F(14, .bold))
                             .foregroundColor(T.ink)
                         Spacer()
                     }
@@ -246,14 +246,14 @@ struct MyTicketHits: View {
                     ForEach(Array(hits.prefix(8).enumerated()), id: \.offset) { item in
                         HStack(spacing: 6) {
                             Text(item.element.0.reds.map { String(format: "%02d", $0) }.joined(separator: " "))
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .font(F(12, .semibold, design: .rounded))
                                 .foregroundColor(T.ink)
                             Text("+ " + String(format: "%02d", item.element.0.blue))
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .font(F(12, .semibold, design: .rounded))
                                 .foregroundColor(T.blue)
                             Spacer()
                             Text(item.element.1.summary)
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(F(11.5, .semibold))
                                 .foregroundColor(item.element.1.isWinner ? T.gold : T.faint)
                         }
                         .padding(.horizontal, 16)
