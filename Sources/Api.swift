@@ -20,12 +20,12 @@ enum ApiError: LocalizedError {
 
 enum Api {
     /// 中彩网官方开奖接口（中国福彩网数据）
-    static func fetch(limit: Int = 100) async throws -> [Draw] {
+    static func fetch(limit: Int = 100, page: Int = 1) async throws -> [Draw] {
         var comp = URLComponents(string: "https://www.cwl.gov.cn/cwl_admin/front/cwlkj/search/kjxx/findDrawNotice")
         comp?.queryItems = [
             URLQueryItem(name: "name", value: "ssq"),
             URLQueryItem(name: "issueCount", value: "\(limit)"),
-            URLQueryItem(name: "pageNo", value: "1"),
+            URLQueryItem(name: "pageNo", value: "\(page)"),
             URLQueryItem(name: "pageSize", value: "\(limit)"),
             URLQueryItem(name: "systemType", value: "PC")
         ]

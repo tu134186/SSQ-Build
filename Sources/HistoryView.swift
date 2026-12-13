@@ -27,6 +27,31 @@ struct HistoryView: View {
                         }
                         .buttonStyle(PressableStyle())
                     }
+
+                    if store.hasMoreHistory {
+                        Button {
+                            Task { await store.loadMore() }
+                        } label: {
+                            HStack(spacing: 6) {
+                                if store.loadingMore {
+                                    ProgressView().scaleEffect(0.7)
+                                }
+                                Text(store.loadingMore ? "正在加载…" : "加载更早的 100 期")
+                                    .font(F(13, .semibold))
+                            }
+                            .foregroundColor(T.red)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(T.card))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(T.line, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(PressableStyle())
+                        .disabled(store.loadingMore)
+                        .padding(.top, 2)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 26)

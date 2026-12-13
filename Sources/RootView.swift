@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct SSQApp: App {
@@ -18,6 +19,7 @@ struct RootView: View {
     @AppStorage("font_scale") private var fontScaleValue = 1.0
     @ObservedObject private var appLock = AppLock.shared
     @State private var showWinResult = false
+    @State private var visitedTabs: Set<HomeTab> = [.latest]
 
     private var appearanceKey: String {
         "\(darkMode)-\(fontScaleValue)"
@@ -38,10 +40,10 @@ struct RootView: View {
 
             VStack(spacing: 0) {
                 ZStack {
-                    page(LatestView(), .latest)
-                    page(HistoryView(), .history)
-                    page(TicketsView(), .tickets)
-                    page(StatsView(), .stats)
+                    if visitedTabs.contains(.latest) || store.tab == .latest { page(LatestView(), .latest) }
+                    if visitedTabs.contains(.history) || store.tab == .history { page(HistoryView(), .history) }
+                    if visitedTabs.contains(.tickets) || store.tab == .tickets { page(TicketsView(), .tickets) }
+                    if visitedTabs.contains(.stats) || store.tab == .stats { page(StatsView(), .stats) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -77,6 +79,7 @@ struct RootView: View {
             Notifier.shared.setup()
             Notifier.shared.syncDrawReminders(enabled: AppPref.notifyDraw)
             Notifier.shared.syncHolidayReminder(enabled: UserDefaults.standard.bool(forKey: "notify_holiday"))
+            checkNotifyPermission()
             Task { await store.refresh(silent: true) }
         }
         .onReceive(Timer.publish(every: 180, on: .main, in: .common).autoconnect()) { _ in
@@ -89,6 +92,9 @@ struct RootView: View {
         }
         .onChange(of: store.latest?.code) { _ in
             checkNewDraw()
+        }
+        .onChange(of: store.tab) { t in
+            visitedTabs.insert(t)
         }
         .sheet(isPresented: $showWinResult) {
             WinResultSheet { showWinResult = false }.environmentObject(store)
@@ -122,6 +128,18 @@ extension RootView {
             store.tab = t
         }
         d.removeObject(forKey: "pending_tab")
+    }
+
+    /// 用户开了提醒但系统权限被关时提示一次
+    fileprivate func checkNotifyPermission() {
+        guard UserDefaults.standard.bool(forKey: "notify_draw") ||
+              UserDefaults.standard.bool(forKey: "notify_win") else { return }
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            guard settings.authorizationStatus == .denied else { return }
+            DispatchQueue.main.async {
+                store.toast = "通知权限被系统关闭了，提醒可能收不到"
+            }
+        }
     }
 
     /// 新一期开奖 + 自己中奖时，自动弹结果

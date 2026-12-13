@@ -20,6 +20,9 @@ final class Store: ObservableObject {
     @Published var aiLoading = false
     @Published var aiError: String?
     @Published var aiKeySet: Bool = AppPref.hasAIKey
+    @Published var hasMoreHistory = true
+    @Published var loadingMore = false
+    private var loadedPage = 1
 
     private let cacheKey = "ssq_draws_v1"
     private let cacheTimeKey = "ssq_draws_time_v1"
@@ -51,12 +54,20 @@ final class Store: ObservableObject {
         if loading { return }
         loading = true
         do {
-            let list = try await Api.fetch(limit: 100)
+            let list: [Draw]
+            do {
+                list = try await Api.fetch(limit: 100, page: 1)
+            } catch {
+                // 失败自动重试一次
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                list = try await Api.fetch(limit: 100, page: 1)
+            }
             let oldLatest = draws.first?.code
             var map: [String: Draw] = [:]
             for d in list { map[d.code] = d }
             for d in draws where map[d.code] == nil { map[d.code] = d }
             draws = map.values.sorted { $0.code > $1.code }
+            if loadedPage == 1 { hasMoreHistory = list.count >= 100 }
             lastUpdated = Date()
             errorText = nil
             saveCache()
@@ -73,6 +84,31 @@ final class Store: ObservableObject {
             }
         }
         loading = false
+    }
+
+    /// 再往前加载 100 期
+    @MainActor
+    func loadMore() async {
+        if loadingMore || !hasMoreHistory { return }
+        loadingMore = true
+        do {
+            let next = loadedPage + 1
+            let list = try await Api.fetch(limit: 100, page: next)
+            if list.isEmpty {
+                hasMoreHistory = false
+            } else {
+                var map: [String: Draw] = [:]
+                for d in draws { map[d.code] = d }
+                for d in list where map[d.code] == nil { map[d.code] = d }
+                draws = map.values.sorted { $0.code > $1.code }
+                loadedPage = next
+                if list.count < 100 { hasMoreHistory = false }
+                saveCache()
+            }
+        } catch {
+            toast = "加载失败，稍后再试"
+        }
+        loadingMore = false
     }
 
     /// 把每注在最新一期的中奖金额写进历史（只在有奖时记）

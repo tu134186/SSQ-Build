@@ -52,7 +52,7 @@ struct SettingsView: View {
                         aboutCard
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 4)
+                    .padding(.top, 8)
                     .padding(.bottom, 28)
                 }
             }
@@ -79,7 +79,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showImport) { importSheet }
         .sheet(isPresented: $showStatement) {
-            StatementView().environmentObject(store)
+            StatementView()
+                .environmentObject(store)
+                .adaptiveSheetHeight()
         }
     }
 
