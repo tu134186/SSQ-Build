@@ -87,8 +87,9 @@ enum AISelector {
         let system = """
         你是双色球选号助手。用户会给你最近若干期的统计。请给出 1 注双色球号码：6 个不重复红球（1-33）+ 1 个蓝球（1-16）。
         你可以参考热号、冷号、遗漏、奇偶和大小搭配，让号码看起来有依据，但必须明白开奖是随机的。
-        只输出 JSON，不要任何多余文字，格式：
-        {"red":[整数,整数,整数,整数,整数,整数],"blue":整数,"reason":"不超过40字的中文理由"}
+        只输出一个 JSON 对象，不要 markdown 代码块，不要解释。所有号码用纯数字，不要带前导零，不要写成字符串。
+        格式示例：
+        {"red":[3,11,17,22,28,33],"blue":8,"reason":"冷热搭配，奇偶均衡"}
         """
 
         let body: [String: Any] = [
@@ -97,7 +98,7 @@ enum AISelector {
                 ["role": "system", "content": system],
                 ["role": "user", "content": data + "\n\n请给出一注号码。"]
             ],
-            "temperature": 1.15,
+            "temperature": 1.0,
             "max_tokens": 400,
             "response_format": ["type": "json_object"]
         ]
@@ -138,20 +139,97 @@ enum AISelector {
             throw AIError.badReply("AI 没有返回内容，再试一次")
         }
 
+        // 留一份原始返回，出错时方便排查
+        UserDefaults.standard.set(content, forKey: "ai_last_raw")
+
+        if let pick = parse(content) {
+            return pick
+        }
+        let preview = content.replacingOccurrences(of: "\n", with: " ")
+        throw AIError.badReply("AI 返回的号码看不懂，再试一次（返回内容：" + String(preview.prefix(60)) + "）")
+    }
+
+    static func parse(_ content: String) -> AIPick? {
         guard let jsonText = extractJSON(content),
-              let pickData = jsonText.data(using: .utf8),
-              let pick = try? JSONSerialization.jsonObject(with: pickData) as? [String: Any],
-              let redArr = pick["red"] as? [Int] ?? (pick["red"] as? [Any])?.compactMap({ $0 as? Int }),
-              let blueNum = pick["blue"] as? Int else {
-            throw AIError.badReply("AI 返回的号码看不懂，再试一次")
+              let data = jsonText.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
         }
 
-        let reds = Array(Set(redArr.filter { $0 >= 1 && $0 <= 33 })).sorted()
-        guard reds.count == 6, blueNum >= 1 && blueNum <= 16 else {
-            throw AIError.badReply("AI 给的号码不合法，再试一次")
+        var reds: [Int] = []
+        var blue: Int?
+        var reason = "AI 参考选号"
+
+        if let r = obj["red"] { reds = parseReds(r) }
+        if let b = intValue(obj["blue"]) { blue = b }
+        if let rs = obj["reason"] as? String, !rs.isEmpty { reason = rs }
+
+        // 字段名不标准时，按名字模糊找
+        if reds.count != 6 || blue == nil {
+            for (k, v) in obj {
+                let lk = k.lowercased()
+                if reds.count != 6, lk.contains("red") { reds = parseReds(v) }
+                if blue == nil, lk.contains("blue") { blue = intValue(v) }
+            }
         }
-        let reason = (pick["reason"] as? String) ?? "AI 参考选号"
-        return AIPick(reds: reds, blue: blueNum, reason: reason)
+
+        // 再不行就深挖所有值
+        if reds.count != 6 || blue == nil {
+            let all = flatten(obj, depth: 0)
+            if reds.count != 6 {
+                for v in all {
+                    let r = parseReds(v)
+                    if r.count == 6 { reds = r; break }
+                }
+            }
+            if blue == nil {
+                for v in all {
+                    if let b = intValue(v), b >= 1, b <= 16 { blue = b; break }
+                }
+            }
+        }
+
+        let unique = Array(Set(reds.filter { $0 >= 1 && $0 <= 33 })).sorted()
+        guard unique.count == 6, let b = blue, b >= 1, b <= 16 else { return nil }
+        return AIPick(reds: unique, blue: b, reason: reason)
+    }
+
+    static func parseReds(_ any: Any) -> [Int] {
+        if let arr = any as? [Any] {
+            let nums = arr.compactMap { intValue($0) }.filter { $0 >= 1 && $0 <= 33 }
+            return Array(Set(nums))
+        }
+        if let s = any as? String {
+            let parts = s.components(separatedBy: CharacterSet(charactersIn: ",，、|/ 　"))
+            let nums = parts.compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+                .filter { $0 >= 1 && $0 <= 33 }
+            return Array(Set(nums))
+        }
+        return []
+    }
+
+    static func intValue(_ any: Any?) -> Int? {
+        guard let any = any else { return nil }
+        if let i = any as? Int { return i }
+        if let n = any as? NSNumber { return n.intValue }
+        if let d = any as? Double { return Int(d) }
+        if let s = any as? String { return Int(s.trimmingCharacters(in: .whitespaces)) }
+        return nil
+    }
+
+    static func flatten(_ obj: [String: Any], depth: Int) -> [Any] {
+        if depth > 3 { return [] }
+        var out: [Any] = []
+        for (_, v) in obj {
+            if let d = v as? [String: Any] {
+                out.append(contentsOf: flatten(d, depth: depth + 1))
+            } else if let a = v as? [Any] {
+                out.append(a)
+            } else {
+                out.append(v)
+            }
+        }
+        return out
     }
 
     static func extractJSON(_ text: String) -> String? {
