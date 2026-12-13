@@ -7,11 +7,14 @@ struct DrawResponse: Codable {
 }
 
 enum ApiError: LocalizedError {
+    case cancelled
     case network(String)
     case badData(String)
 
     var errorDescription: String? {
         switch self {
+        case .cancelled:
+            return nil
         case .network(let detail):
             return detail.isEmpty ? "网络连不上，检查一下网络再试" : "网络请求失败：\(detail)"
         case .badData(let detail):
@@ -47,6 +50,9 @@ enum Api {
         do {
             (data, resp) = try await URLSession.shared.data(for: req)
         } catch let e as URLError {
+            if e.code == .cancelled {
+                throw ApiError.cancelled
+            }
             let map: [URLError.Code: String] = [
                 .timedOut: "超时，网络有点慢",
                 .notConnectedToInternet: "手机没有联网",

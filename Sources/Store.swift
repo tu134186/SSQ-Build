@@ -84,9 +84,15 @@ final class Store: ObservableObject {
                 }
             }
         } catch {
+            loading = false
+            // 请求被取消（切页面、切后台）不算失败，不提示
+            if case ApiError.cancelled = error {
+                return
+            }
             if !silent || draws.isEmpty {
                 errorText = (error as? ApiError)?.errorDescription ?? "刷新失败，稍后再试"
             }
+            return
         }
         loading = false
     }
