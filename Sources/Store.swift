@@ -82,7 +82,11 @@ final class Store: ObservableObject {
             if tickets[i].history[draw.code] != nil { continue }
             let h = Judge.hit(ticket: tickets[i], draw: draw)
             if h.isWinner {
-                tickets[i].history[draw.code] = h.fixedMoney * max(1, tickets[i].multiple)
+                tickets[i].history[draw.code] = WinRecord(
+                    code: draw.code,
+                    money: h.fixedMoney * max(1, tickets[i].multiple),
+                    date: Date()
+                )
                 changed = true
             }
         }
@@ -163,12 +167,12 @@ final class Store: ObservableObject {
         var won = 0
         for t in tickets {
             l.cost += t.cost
-            won += t.history.values.reduce(0, +)
+            won += t.history.values.reduce(0) { $0 + $1.money }
         }
         l.won = won
         if let d = latest {
             for t in tickets {
-                if let v = t.history[d.code] { l.thisPeriod += v }
+                if let v = t.history[d.code] { l.thisPeriod += v.money }
             }
         }
         return l
@@ -191,6 +195,72 @@ final class Store: ObservableObject {
             }
         }
         return s
+    }
+
+
+    // MARK: - 兑奖 / 守号 / 账单
+
+    /// 还没兑的奖（按中奖时间倒序）
+    var pendingClaims: [(Ticket, WinRecord)] {
+        var out: [(Ticket, WinRecord)] = []
+        for t in tickets {
+            for r in t.history.values where !r.claimed && !r.expired {
+                out.append((t, r))
+            }
+        }
+        return out.sorted { $0.1.date > $1.1.date }
+    }
+
+    /// 所有中奖记录（含已兑、已过期）
+    var winTimeline: [(Ticket, WinRecord)] {
+        var out: [(Ticket, WinRecord)] = []
+        for t in tickets {
+            for r in t.history.values { out.append((t, r)) }
+        }
+        return out.sorted { $0.1.date > $1.1.date }
+    }
+
+    func markClaimed(ticketID: UUID, code: String) {
+        guard let i = tickets.firstIndex(where: { $0.id == ticketID }),
+              var rec = tickets[i].history[code] else { return }
+        rec.claimed = true
+        tickets[i].history[code] = rec
+        saveTickets()
+        toast = "已标记为兑奖"
+    }
+
+    /// 这注买入后已经开过几期（守了几期）
+    func heldPeriods(_ t: Ticket) -> Int {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        let start = f.string(from: t.createdAt)
+        return draws.filter { $0.dateText >= start }.count
+    }
+
+    struct Yearly {
+        var year: Int = 0
+        var cost: Int = 0
+        var won: Int = 0
+        var tickets: Int = 0
+        var wins: Int = 0
+        var profit: Int { won - cost }
+    }
+
+    var yearly: Yearly {
+        let cal = Calendar.current
+        let y = cal.component(.year, from: Date())
+        var r = Yearly(year: y)
+        for t in tickets {
+            if cal.component(.year, from: t.createdAt) == y {
+                r.cost += t.cost
+                r.tickets += 1
+            }
+            for rec in t.history.values where cal.component(.year, from: rec.date) == y {
+                r.won += rec.money
+                r.wins += 1
+            }
+        }
+        return r
     }
 
     // MARK: - 导入导出

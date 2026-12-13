@@ -79,6 +79,31 @@ struct Draw: Codable, Identifiable {
     }
 }
 
+/// 一条中奖记录
+struct WinRecord: Codable, Identifiable {
+    var code: String
+    var money: Int
+    var date: Date
+    var claimed: Bool = false
+
+    var id: String { code }
+
+    /// 兑奖截止日：开奖后 60 天
+    var deadline: Date {
+        Calendar.current.date(byAdding: .day, value: 60, to: date) ?? date
+    }
+
+    /// 还剩几天（按自然日算）
+    var daysLeft: Int {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let end = cal.startOfDay(for: deadline)
+        return cal.dateComponents([.day], from: today, to: end).day ?? 0
+    }
+
+    var expired: Bool { daysLeft < 0 }
+}
+
 /// 自己买的一注
 struct Ticket: Codable, Identifiable {
     var id: UUID = UUID()
@@ -89,7 +114,7 @@ struct Ticket: Codable, Identifiable {
     /// 买了几倍（2 元一注 × 倍数）
     var multiple: Int = 1
     /// 期号 -> 这一注在该期中到的固定奖金（已乘倍数）
-    var history: [String: Int] = [:]
+    var history: [String: WinRecord] = [:]
 
     init(id: UUID = UUID(),
          reds: [Int],
@@ -97,7 +122,7 @@ struct Ticket: Codable, Identifiable {
          note: String = "",
          createdAt: Date = Date(),
          multiple: Int = 1,
-         history: [String: Int] = [:]) {
+         history: [String: WinRecord] = [:]) {
         self.id = id
         self.reds = reds
         self.blue = blue
@@ -120,12 +145,25 @@ struct Ticket: Codable, Identifiable {
         note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         multiple = try c.decodeIfPresent(Int.self, forKey: .multiple) ?? 1
-        history = try c.decodeIfPresent([String: Int].self, forKey: .history) ?? [:]
+        if let new = try? c.decode([String: WinRecord].self, forKey: .history) {
+            history = new
+        } else if let old = try? c.decode([String: Int].self, forKey: .history) {
+            // 旧版本只存了金额，日期按今天补上
+            history = old.mapValues { WinRecord(code: "", money: $0, date: Date()) }
+        } else {
+            history = [:]
+        }
+        // 旧数据没有 code，用字典 key 补齐
+        var fixed = history
+        for (k, v) in history where v.code.isEmpty {
+            fixed[k] = WinRecord(code: k, money: v.money, date: v.date, claimed: v.claimed)
+        }
+        history = fixed
     }
 
     var key: String { reds.map { String($0) }.joined(separator: ",") + "|\(blue)" }
     var cost: Int { 2 * max(1, multiple) }
-    var totalWon: Int { history.values.reduce(0, +) }
+    var totalWon: Int { history.values.reduce(0) { $0 + $1.money } }
 }
 
 /// 一注对上一期开奖的命中情况

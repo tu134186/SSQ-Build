@@ -14,9 +14,19 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("dark_mode") private var darkMode = false
     @AppStorage("font_scale") private var fontScaleValue = 1.0
+    @ObservedObject private var appLock = AppLock.shared
 
     private var appearanceKey: String {
         "\(darkMode)-\(fontScaleValue)"
+    }
+
+    /// 四个页面常驻，只切显隐：切换不做动画，避免闪白/闪黑
+    private func page<Content: View>(_ content: Content, _ tab: HomeTab) -> some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(store.tab == tab ? 1 : 0)
+            .allowsHitTesting(store.tab == tab)
+            .accessibilityHidden(store.tab != tab)
     }
 
     var body: some View {
@@ -25,12 +35,10 @@ struct RootView: View {
 
             VStack(spacing: 0) {
                 ZStack {
-                    switch store.tab {
-                    case .latest: LatestView()
-                    case .history: HistoryView()
-                    case .tickets: TicketsView()
-                    case .stats: StatsView()
-                    }
+                    page(LatestView(), .latest)
+                    page(HistoryView(), .history)
+                    page(TicketsView(), .tickets)
+                    page(StatsView(), .stats)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -51,9 +59,16 @@ struct RootView: View {
         }
         .id(appearanceKey)
         .environmentObject(store)
+        .overlay {
+            if appLock.locked {
+                LockScreen { appLock.unlock() }
+                    .transition(.opacity)
+                    .zIndex(50)
+            }
+        }
         .preferredColorScheme(darkMode ? .dark : .light)
-        .animation(.easeInOut(duration: 0.18), value: store.tab)
         .onAppear {
+            appLock.lockIfNeeded()
             Notifier.shared.setup()
             Notifier.shared.syncDrawReminders(enabled: AppPref.notifyDraw)
             Task { await store.refresh(silent: true) }
@@ -62,6 +77,9 @@ struct RootView: View {
             Task { await store.refresh(silent: true) }
         }
         .onChange(of: phase) { newPhase in
+            if newPhase == .background {
+                appLock.lockOnBackground()
+            }
             if newPhase == .active {
                 Task { await store.refresh(silent: true) }
             }
@@ -100,9 +118,7 @@ struct BottomBar: View {
         HStack(spacing: 0) {
             ForEach(items) { item in
                 Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        store.tab = item.tab
-                    }
+                    store.tab = item.tab
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: item.icon)
@@ -111,6 +127,7 @@ struct BottomBar: View {
                             .font(F(10, .semibold))
                     }
                     .foregroundColor(store.tab == item.tab ? T.red : T.faint)
+                    .animation(.easeInOut(duration: 0.12), value: store.tab)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
                     .contentShape(Rectangle())

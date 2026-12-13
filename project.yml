@@ -26,8 +26,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tu.ssq
         PRODUCT_NAME: SSQ
-        MARKETING_VERSION: "1.1.0"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "1.2.0"
+        CURRENT_PROJECT_VERSION: "4"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
@@ -40,12 +40,13 @@ targets:
       properties:
         CFBundleDisplayName: 双色球
         CFBundleName: SSQ
-        CFBundleShortVersionString: "1.1.0"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "4"
         LSRequiresIPhoneOS: true
         UIUserInterfaceStyle: Light
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: 用于解锁双色球，保护你的号码和金额
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
         UILaunchScreen: {}
@@ -65,8 +66,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tu.ssq.widget
         PRODUCT_NAME: SSQWidget
-        MARKETING_VERSION: "1.1.0"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "1.2.0"
+        CURRENT_PROJECT_VERSION: "4"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
@@ -78,7 +79,7 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: 双色球
-        CFBundleShortVersionString: "1.1.0"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "4"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

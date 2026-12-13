@@ -24,7 +24,10 @@ struct LatestView: View {
                 VStack(spacing: 14) {
                     if let d = store.latest {
                         DrawCard(draw: d)
-                        CountdownCard()
+                        if !store.pendingClaims.isEmpty {
+                            PendingClaimBar()
+                        }
+                        CountdownCard(active: store.tab == .latest)
                         if store.shouldHaveNewDraw {
                             PendingBar()
                         }
@@ -128,11 +131,56 @@ struct DrawCard: View {
     }
 }
 
+// MARK: - 待兑奖提醒
+
+struct PendingClaimBar: View {
+    @EnvironmentObject var store: Store
+
+    var body: some View {
+        Group {
+            let list = store.pendingClaims
+            if let first = list.first {
+                Button {
+                    store.tab = .tickets
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.system(size: 18))
+                            .foregroundColor(T.gold)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("有 \(list.count) 注奖还没兑")
+                                .font(F(13.5, .bold))
+                                .foregroundColor(T.ink)
+                            Text("最近一注 \(first.1.money) 元，还剩 \(first.1.daysLeft) 天")
+                                .font(F(11))
+                                .foregroundColor(T.sub)
+                        }
+                        Spacer(minLength: 4)
+                        Text("去兑奖 ›")
+                            .font(F(11.5, .semibold))
+                            .foregroundColor(T.gold)
+                    }
+                    .padding(13)
+                    .background(T.gold.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(T.gold.opacity(0.35), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(PressableStyle())
+            }
+        }
+    }
+}
+
 // MARK: - 倒计时
 
 struct CountdownCard: View {
+    var active: Bool = true
+
     var body: some View {
-        TimelineView(.periodic(from: Date(), by: 1)) { ctx in
+        TimelineView(.periodic(from: Date(), by: active ? 1 : 30)) { ctx in
             content(now: ctx.date)
         }
         .cardStyle()

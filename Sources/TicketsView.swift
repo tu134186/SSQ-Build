@@ -135,6 +135,16 @@ struct TicketRow: View {
                     Ball(n: ticket.blue, isBlue: true, size: 26)
                 }
                 HStack(spacing: 6) {
+                    Text("已守 \(store.heldPeriods(ticket)) 期")
+                        .font(F(10))
+                        .foregroundColor(T.faint)
+                    if let pending = ticket.history.values
+                        .filter({ !$0.claimed && !$0.expired })
+                        .max(by: { $0.date < $1.date }) {
+                        Text("待兑 \(pending.money) 元 · 剩 \(pending.daysLeft) 天")
+                            .font(F(10, .semibold))
+                            .foregroundColor(T.gold)
+                    }
                     if ticket.multiple > 1 {
                         Text("x\(ticket.multiple)")
                             .font(F(10, .bold, design: .rounded))

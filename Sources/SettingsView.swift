@@ -10,6 +10,8 @@ struct SettingsView: View {
     @AppStorage("notify_draw") private var notifyDraw = false
     @AppStorage("notify_win") private var notifyWin = false
     @AppStorage("ai_model") private var aiModel = "deepseek-chat"
+    @AppStorage("app_lock") private var appLock = false
+    @State private var showStatement = false
 
     @State private var aiKey: String = AppPref.aiKey
     @State private var showKey = false
@@ -42,6 +44,7 @@ struct SettingsView: View {
                     VStack(spacing: 14) {
                         reminderCard
                         appearanceCard
+                        securityCard
                         ticketCard
                         aiCard
                         aboutCard
@@ -52,6 +55,9 @@ struct SettingsView: View {
             }
         }
         .sheet(isPresented: $showImport) { importSheet }
+        .sheet(isPresented: $showStatement) {
+            StatementView().environmentObject(store)
+        }
     }
 
     // MARK: - 提醒
@@ -142,6 +148,25 @@ struct SettingsView: View {
         .buttonStyle(PressableStyle())
     }
 
+    // MARK: - 安全
+
+    private var securityCard: some View {
+        VStack(spacing: 0) {
+            cardTitle("安全", icon: "lock.fill")
+            rowToggle("应用锁", subtitle: "打开 App 需要面容 ID，别人看不到你的号码", isOn: Binding(
+                get: { appLock },
+                set: { on in
+                    appLock = on
+                    if on {
+                        AppLock.shared.locked = false
+                        AppLock.shared.unlock()
+                    }
+                }
+            ))
+        }
+        .cardStyle()
+    }
+
     // MARK: - 号码
 
     private var ticketCard: some View {
@@ -159,6 +184,12 @@ struct SettingsView: View {
                 }
             }
             .padding(.horizontal, 16)
+
+            actionButton("年度账单 / 中奖记录", icon: "doc.text.magnifyingglass") {
+                showStatement = true
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
             .padding(.bottom, 14)
         }
         .cardStyle()
