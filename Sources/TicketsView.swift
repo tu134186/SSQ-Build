@@ -135,6 +135,57 @@ struct TicketsView: View {
             .refreshable {
                 await store.refresh()
             }
+
+            if selecting {
+                HStack(spacing: 10) {
+                    Button {
+                        if selected.count == store.tickets.count {
+                            selected.removeAll()
+                        } else {
+                            selected = Set(store.tickets.map { $0.id })
+                        }
+                    } label: {
+                        Text(selected.count == store.tickets.count ? "取消全选" : "全选")
+                            .font(F(13.5, .semibold))
+                            .foregroundColor(T.red)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(T.softRed))
+                    }
+                    .buttonStyle(PressableStyle())
+
+                    Button {
+                        confirmDelete = true
+                    } label: {
+                        Text(selected.isEmpty ? "删除" : "删除 \(selected.count) 注")
+                            .font(F(13.5, .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(selected.isEmpty ? T.faint : T.red)
+                            )
+                    }
+                    .buttonStyle(PressableStyle())
+                    .disabled(selected.isEmpty)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
+                .background(T.card)
+                .overlay(Rectangle().fill(T.line).frame(height: 1), alignment: .top)
+            }
+        }
+        .alert("删除 \(selected.count) 注？", isPresented: $confirmDelete) {
+            Button("删除", role: .destructive) {
+                store.deleteTickets(ids: selected)
+                selected.removeAll()
+                selecting = false
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("删除后这些号码记录就没了，不能恢复。")
         }
         .sheet(isPresented: $showPicker) {
             NumberPickerView().environmentObject(store)
