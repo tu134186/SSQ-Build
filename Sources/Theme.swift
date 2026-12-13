@@ -184,9 +184,3 @@ struct PressableStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
-
-// MARK: - 小组件用的数据快照
-
-enum WidgetBridge {
-    static let suite = UserDefaults(suiteName: "group.com.tu.ssq") ?? .standard
-}

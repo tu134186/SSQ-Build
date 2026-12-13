@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var aiKey: String = AppPref.aiKey
     @State private var showKey = false
     @State private var showImport = false
+    @State private var localTip: String?
     @State private var importText = ""
 
     var body: some View {
@@ -51,7 +52,28 @@ struct SettingsView: View {
                         aboutCard
                     }
                     .padding(.horizontal, 16)
+                    .padding(.top, 4)
                     .padding(.bottom, 28)
+                }
+            }
+        }
+        .overlay(alignment: .top) {
+            if let tip = localTip {
+                Text(tip)
+                    .font(F(12.5, .semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(Color.black.opacity(0.85)))
+                    .padding(.top, 54)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .onChange(of: localTip) { value in
+            guard let v = value else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                if localTip == v {
+                    withAnimation { localTip = nil }
                 }
             }
         }
@@ -177,7 +199,9 @@ struct SettingsView: View {
             HStack(spacing: 10) {
                 actionButton("复制号码", icon: "doc.on.doc") {
                     UIPasteboard.general.string = store.exportText
-                    store.toast = store.tickets.isEmpty ? "还没有号码" : "已复制，可粘贴到微信发给朋友"
+                    withAnimation {
+                        localTip = store.tickets.isEmpty ? "还没有号码" : "已复制，可粘贴发给朋友"
+                    }
                 }
                 actionButton("粘贴导入", icon: "square.and.arrow.down") {
                     importText = ""
@@ -228,8 +252,11 @@ struct SettingsView: View {
                     .padding(.horizontal, 16)
 
                 Button {
-                    store.importText(importText)
+                    let n = store.importText(importText)
                     showImport = false
+                    withAnimation {
+                        localTip = n > 0 ? "已导入 \(n) 注" : "没有新的号码"
+                    }
                 } label: {
                     Text("导入")
                         .font(F(15, .bold))
@@ -310,7 +337,9 @@ struct SettingsView: View {
                 AppPref.aiKey = aiKey.trimmingCharacters(in: .whitespacesAndNewlines)
                 AppPref.aiModel = aiModel
                 store.aiKeySet = AppPref.hasAIKey
-                store.toast = AppPref.hasAIKey ? "Key 已保存" : "Key 已清空"
+                withAnimation {
+                    localTip = AppPref.hasAIKey ? "Key 已保存" : "Key 已清空"
+                }
             } label: {
                 Text("保存 Key")
                     .font(F(14, .bold))
@@ -373,7 +402,7 @@ struct SettingsView: View {
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             cardTitle("关于", icon: "info.circle.fill")
-            Text("双色球 1.1.0")
+            Text(versionText)
                 .font(F(12.5, .semibold))
                 .foregroundColor(T.ink)
                 .padding(.horizontal, 16)
@@ -385,6 +414,18 @@ struct SettingsView: View {
                 .padding(.bottom, 14)
         }
         .cardStyle()
+    }
+
+    private var maskedKey: String {
+        let k = AppPref.aiKey
+        if k.count <= 8 { return "已填写" }
+        return String(k.prefix(3)) + "****" + String(k.suffix(4))
+    }
+
+    private var versionText: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "双色球 \(v)（build \(b)）"
     }
 
     // MARK: - 小部件

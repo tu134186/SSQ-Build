@@ -5,6 +5,9 @@ import UIKit
 struct StatementView: View {
     @EnvironmentObject var store: Store
     @Environment(\.presentationMode) private var presentationMode
+    @State private var shareImage: UIImage?
+    @State private var showShare = false
+    @State private var showFail = false
 
     private var wins: [(Ticket, WinRecord)] { store.winTimeline }
 
@@ -44,6 +47,16 @@ struct StatementView: View {
                     .padding(.bottom, 28)
                 }
             }
+        }
+        .sheet(isPresented: $showShare) {
+            if let img = shareImage {
+                ActivityView(items: [img])
+            }
+        }
+        .alert("图片没生成出来", isPresented: $showFail) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("你直接截屏也可以，或者再点一次试试。")
         }
     }
 
@@ -220,12 +233,12 @@ struct StatementView: View {
             let renderer = ImageRenderer(content: poster)
             renderer.scale = 3
             if let img = renderer.uiImage {
-                UIPasteboard.general.image = img
-                store.toast = "账单图片已复制，去微信粘贴"
+                shareImage = img
+                showShare = true
                 return
             }
         }
-        store.toast = "生成失败，稍后再试"
+        showFail = true
     }
 }
 

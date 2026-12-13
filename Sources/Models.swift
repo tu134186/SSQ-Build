@@ -299,8 +299,16 @@ enum Holiday {
         return c
     }
 
+    private static var cachedFestivals: [Date] = []
+    private static var cachedYear: Int = -1
+
     /// 找出 date 附近（前 40 天 ~ 后 400 天）所有的农历正月初一
+    /// 结果按公历年缓存（倒计时每秒刷新，不能每次都遍历 440 天）
     static func springFestivals(around date: Date = Date()) -> [Date] {
+        let y = gregorian.component(.year, from: date)
+        if cachedYear == y && !cachedFestivals.isEmpty {
+            return cachedFestivals
+        }
         var out: [Date] = []
         let cal = gregorian
         guard var d = cal.date(byAdding: .day, value: -40, to: date),
@@ -313,6 +321,8 @@ enum Holiday {
             guard let next = cal.date(byAdding: .day, value: 1, to: d) else { break }
             d = next
         }
+        cachedFestivals = out
+        cachedYear = y
         return out
     }
 

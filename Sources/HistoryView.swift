@@ -96,6 +96,9 @@ struct DrawDetailView: View {
     let draw: Draw
     @EnvironmentObject var store: Store
     @Environment(\.presentationMode) private var presentationMode
+    @State private var shareImage: UIImage?
+    @State private var showShare = false
+    @State private var showFail = false
 
     var body: some View {
         ZStack {
@@ -206,6 +209,16 @@ struct DrawDetailView: View {
                 }
             }
         }
+        .sheet(isPresented: $showShare) {
+            if let img = shareImage {
+                ActivityView(items: [img])
+            }
+        }
+        .alert("图片没生成出来", isPresented: $showFail) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("你直接截屏也可以，或者再点一次试试。")
+        }
     }
 
     private func sharePoster() {
@@ -214,12 +227,12 @@ struct DrawDetailView: View {
             let renderer = ImageRenderer(content: poster)
             renderer.scale = 3
             if let img = renderer.uiImage {
-                UIPasteboard.general.image = img
-                store.toast = "海报已复制，去微信粘贴"
+                shareImage = img
+                showShare = true
                 return
             }
         }
-        store.toast = "生成失败，稍后再试"
+        showFail = true
     }
 
     private func statBlock(_ title: String, _ value: String) -> some View {
