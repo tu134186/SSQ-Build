@@ -82,7 +82,7 @@ struct RootView: View {
             checkNotifyPermission()
             Task { await store.refresh(silent: true) }
         }
-        .onReceive(Timer.publish(every: 180, on: .main, in: .common).autoconnect()) { _ in
+        .onReceive(Timer.publish(every: 300, on: .main, in: .common).autoconnect()) { _ in
             Task { await store.refresh(silent: true) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .ssqShortcut)) { note in

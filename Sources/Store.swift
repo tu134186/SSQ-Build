@@ -49,17 +49,22 @@ final class Store: ObservableObject {
         return latest.dateText < lastDay
     }
 
+    private var lastRefreshAt: Date = .distantPast
+
     @MainActor
-    func refresh(silent: Bool = false) async {
+    func refresh(silent: Bool = false, force: Bool = false) async {
         if loading { return }
+        // 3 秒内重复触发就直接忽略（回前台、定时器、onAppear 会撞在一起）
+        if !force && Date().timeIntervalSince(lastRefreshAt) < 3 { return }
+        lastRefreshAt = Date()
         loading = true
         do {
             let list: [Draw]
             do {
                 list = try await Api.fetch(limit: 100, page: 1)
             } catch {
-                // 失败自动重试一次
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                // 等 2 秒再试一次（可能是偶发抖动）
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
                 list = try await Api.fetch(limit: 100, page: 1)
             }
             let oldLatest = draws.first?.code
