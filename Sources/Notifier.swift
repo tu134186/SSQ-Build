@@ -8,6 +8,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private let drawIDs = ["ssq.draw.sun", "ssq.draw.tue", "ssq.draw.thu"]
     private let winID = "ssq.win"
     private let claimID = "ssq.claim"
+    private let holidayID = "ssq.holiday"
+    private let buyID = "ssq.buy"
 
     func setup() {
         UNUserNotificationCenter.current().delegate = self
@@ -75,6 +77,24 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         comp.minute = 0
         let trigger = UNCalendarNotificationTrigger(dateMatching: comp, repeats: false)
         center.add(UNNotificationRequest(identifier: claimID, content: content, trigger: trigger))
+    }
+
+    /// 休市提醒：休市前一天 20:00
+    func syncHolidayReminder(enabled: Bool) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [holidayID])
+        guard enabled, let start = Holiday.nextBreakStart() else { return }
+        guard let fire = Calendar.current.date(byAdding: .day, value: -1, to: start) else { return }
+        var comp = Calendar.current.dateComponents([.year, .month, .day], from: fire)
+        comp.hour = 20
+        comp.minute = 0
+
+        let content = UNMutableNotificationContent()
+        content.title = "明天起春节休市"
+        content.body = "双色球 \(Holiday.text(start)) 开始休市，正月初九开市，这段时间不用等开奖。"
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comp, repeats: false)
+        center.add(UNNotificationRequest(identifier: holidayID, content: content, trigger: trigger))
     }
 
     func clearWinReminders() {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct HistoryView: View {
     @EnvironmentObject var store: Store
@@ -207,6 +208,20 @@ struct DrawDetailView: View {
         }
     }
 
+    private func sharePoster() {
+        if #available(iOS 16.0, *) {
+            let poster = DrawPoster(draw: draw).frame(width: 340)
+            let renderer = ImageRenderer(content: poster)
+            renderer.scale = 3
+            if let img = renderer.uiImage {
+                UIPasteboard.general.image = img
+                store.toast = "海报已复制，去微信粘贴"
+                return
+            }
+        }
+        store.toast = "生成失败，稍后再试"
+    }
+
     private func statBlock(_ title: String, _ value: String) -> some View {
         VStack(spacing: 3) {
             Text(title)
@@ -264,5 +279,70 @@ struct MyTicketHits: View {
                 .cardStyle()
             }
         }
+    }
+}
+
+
+/// 开奖海报
+struct DrawPoster: View {
+    let draw: Draw
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("双色球")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.white.opacity(0.85))
+                Spacer()
+                Text("第 \(draw.code) 期")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.85))
+            }
+
+            Text(draw.dateLine)
+                .font(.system(size: 12))
+                .foregroundColor(.white.opacity(0.65))
+
+            HStack(spacing: 6) {
+                ForEach(Array(draw.reds.enumerated()), id: \.offset) { item in
+                    Ball(n: item.element, isBlue: false, size: 36)
+                }
+                Ball(n: draw.blueNum, isBlue: true, size: 36)
+            }
+            .padding(.vertical, 4)
+
+            HStack(spacing: 0) {
+                stat("奖池", moneyText(draw.poolMoney))
+                stat("销量", moneyText(draw.salesMoney))
+                stat("一等奖", draw.prize(level: 1).map { "\($0.num) 注" } ?? "--")
+            }
+
+            Text("数据来自中国福利彩票 · 仅供参考")
+                .font(.system(size: 9))
+                .foregroundColor(.white.opacity(0.5))
+        }
+        .padding(20)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: 0xC62828), Color(hex: 0x6E0D11)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.system(size: 9.5))
+                .foregroundColor(.white.opacity(0.6))
+            Text(value)
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

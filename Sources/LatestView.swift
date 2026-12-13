@@ -186,7 +186,39 @@ struct CountdownCard: View {
         .cardStyle()
     }
 
+    @ViewBuilder
     private func content(now: Date) -> some View {
+        if let range = Holiday.springBreakRange(around: now) {
+            springBreak(range: range)
+        } else {
+            normal(now: now)
+        }
+    }
+
+    private func springBreak(range: (Date, Date)) -> some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "moon.zzz.fill")
+                    .font(.system(size: 12))
+                    .foregroundColor(T.gold)
+                Text("春节期间休市")
+                    .font(F(13, .semibold))
+                    .foregroundColor(T.ink)
+                Spacer()
+                Text("\(Holiday.text(range.0)) - \(Holiday.text(range.1))")
+                    .font(F(11))
+                    .foregroundColor(T.sub)
+            }
+            Text("这段时间不开奖，正月初九开市。休市期间买票会在开市后第一期开奖。")
+                .font(F(11.5))
+                .foregroundColor(T.sub)
+                .lineSpacing(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+    }
+
+    private func normal(now: Date) -> some View {
         let next = DrawSchedule.nextDraw(after: now)
         let total = Int(max(0, next.timeIntervalSince(now)))
         let days = total / 86400
@@ -394,6 +426,27 @@ struct PrizeCard: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
+                .padding(.bottom, 14)
+            } else {
+                Spacer().frame(height: 10)
+            }
+
+            if let link = draw.detailsLink,
+               !link.isEmpty,
+               let url = URL(string: "https://www.cwl.gov.cn" + link) {
+                Link(destination: url) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "safari.fill")
+                            .font(.system(size: 10))
+                        Text("查看官方开奖公告")
+                            .font(F(11.5, .semibold))
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundColor(T.blue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 16)
                 .padding(.bottom, 14)
             } else {
                 Spacer().frame(height: 14)

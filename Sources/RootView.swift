@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct SSQApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -15,6 +17,7 @@ struct RootView: View {
     @AppStorage("dark_mode") private var darkMode = false
     @AppStorage("font_scale") private var fontScaleValue = 1.0
     @ObservedObject private var appLock = AppLock.shared
+    @State private var showWinResult = false
 
     private var appearanceKey: String {
         "\(darkMode)-\(fontScaleValue)"
@@ -69,12 +72,26 @@ struct RootView: View {
         .preferredColorScheme(darkMode ? .dark : .light)
         .onAppear {
             appLock.lockIfNeeded()
+            applyPendingTab()
+            checkNewDraw()
             Notifier.shared.setup()
             Notifier.shared.syncDrawReminders(enabled: AppPref.notifyDraw)
+            Notifier.shared.syncHolidayReminder(enabled: UserDefaults.standard.bool(forKey: "notify_holiday"))
             Task { await store.refresh(silent: true) }
         }
         .onReceive(Timer.publish(every: 180, on: .main, in: .common).autoconnect()) { _ in
             Task { await store.refresh(silent: true) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .ssqShortcut)) { note in
+            if let tab = note.object as? Int, let t = HomeTab(rawValue: tab) {
+                store.tab = t
+            }
+        }
+        .onChange(of: store.latest?.code) { _ in
+            checkNewDraw()
+        }
+        .sheet(isPresented: $showWinResult) {
+            WinResultSheet { showWinResult = false }.environmentObject(store)
         }
         .onChange(of: phase) { newPhase in
             if newPhase == .background {
@@ -91,6 +108,113 @@ struct RootView: View {
                     withAnimation { store.toast = nil }
                 }
             }
+        }
+    }
+}
+
+extension RootView {
+    /// 处理长按图标快捷菜单带过来的目标页
+    fileprivate func applyPendingTab() {
+        let d = UserDefaults.standard
+        guard d.object(forKey: "pending_tab") != nil else { return }
+        let v = d.integer(forKey: "pending_tab")
+        if let t = HomeTab(rawValue: v) {
+            store.tab = t
+        }
+        d.removeObject(forKey: "pending_tab")
+    }
+
+    /// 新一期开奖 + 自己中奖时，自动弹结果
+    fileprivate func checkNewDraw() {
+        guard let code = store.latest?.code else { return }
+        let key = "last_seen_draw"
+        let seen = UserDefaults.standard.string(forKey: key)
+        if let seen = seen, seen != code, store.summary.totalWinner > 0 {
+            showWinResult = true
+        }
+        UserDefaults.standard.set(code, forKey: key)
+    }
+}
+
+// MARK: - 中奖结果弹窗
+
+struct WinResultSheet: View {
+    @EnvironmentObject var store: Store
+    let onClose: () -> Void
+
+    var body: some View {
+        ZStack {
+            T.bg.ignoresSafeArea()
+            VStack(spacing: 14) {
+                Text("🎉")
+                    .font(.system(size: 42))
+                Text("你的号码中奖了")
+                    .font(F(21, .heavy))
+                    .foregroundColor(T.ink)
+                if let d = store.latest {
+                    Text("第 \(d.code) 期")
+                        .font(F(12.5))
+                        .foregroundColor(T.sub)
+                }
+
+                let s = store.summary
+                VStack(spacing: 5) {
+                    Text("\(s.totalWinner) 注中奖")
+                        .font(F(17, .bold))
+                        .foregroundColor(T.gold)
+                    Text("固定奖金共 \(s.totalMoney) 元")
+                        .font(F(13))
+                        .foregroundColor(T.sub)
+                    if s.bestLevel > 0 {
+                        Text("最好成绩：" + levelName(s.bestLevel))
+                            .font(F(11.5, .semibold))
+                            .foregroundColor(T.gold.opacity(0.9))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(T.gold.opacity(0.10))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                Text("记得开奖后 60 天内去彩票店兑奖")
+                    .font(F(11))
+                    .foregroundColor(T.faint)
+
+                Button {
+                    store.tab = .tickets
+                    onClose()
+                } label: {
+                    Text("看看是哪几注")
+                        .font(F(14.5, .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(T.red))
+                }
+                .buttonStyle(PressableStyle())
+
+                Button {
+                    onClose()
+                } label: {
+                    Text("知道了")
+                        .font(F(14))
+                        .foregroundColor(T.sub)
+                        .padding(.vertical, 4)
+                }
+            }
+            .padding(24)
+        }
+    }
+
+    private func levelName(_ l: Int) -> String {
+        switch l {
+        case 1: return "一等奖"
+        case 2: return "二等奖"
+        case 3: return "三等奖"
+        case 4: return "四等奖"
+        case 5: return "五等奖"
+        case 6: return "六等奖"
+        default: return ""
         }
     }
 }

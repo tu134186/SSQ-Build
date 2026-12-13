@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage("font_scale") private var fontScale = 1.0
     @AppStorage("notify_draw") private var notifyDraw = false
     @AppStorage("notify_win") private var notifyWin = false
+    @AppStorage("notify_holiday") private var notifyHoliday = false
     @AppStorage("ai_model") private var aiModel = "deepseek-chat"
     @AppStorage("app_lock") private var appLock = false
     @State private var showStatement = false

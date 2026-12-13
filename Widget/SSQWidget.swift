@@ -54,7 +54,20 @@ struct SSQWidgetView: View {
                 case .systemMedium:
                     medium(d)
                 default:
-                    small(d)
+                    if #available(iOSApplicationExtension 16.0, *) {
+                        switch family {
+                        case .accessoryRectangular:
+                            accessoryRect(d)
+                        case .accessoryInline:
+                            accessoryInline(d)
+                        case .accessoryCircular:
+                            accessoryCircle(d)
+                        default:
+                            small(d)
+                        }
+                    } else {
+                        small(d)
+                    }
                 }
             } else {
                 VStack(spacing: 6) {
@@ -100,6 +113,45 @@ struct SSQWidgetView: View {
                 .foregroundColor(Color(hex: 0xD52D32))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+
+    private func numbersText(_ d: Draw) -> String {
+        d.reds.map { String(format: "%02d", $0) }.joined(separator: " ")
+            + "  +" + String(format: "%02d", d.blueNum)
+    }
+
+    @available(iOSApplicationExtension 16.0, *)
+    private func accessoryRect(_ d: Draw) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("双色球 第 \(d.code) 期")
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundColor(.secondary)
+            Text(numbersText(d))
+                .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+            Text(countdownText())
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @available(iOSApplicationExtension 16.0, *)
+    private func accessoryInline(_ d: Draw) -> some View {
+        Text("双色球 " + numbersText(d))
+    }
+
+    @available(iOSApplicationExtension 16.0, *)
+    private func accessoryCircle(_ d: Draw) -> some View {
+        VStack(spacing: 0) {
+            Text("蓝")
+                .font(.system(size: 8))
+                .foregroundColor(.secondary)
+            Text(String(format: "%02d", d.blueNum))
+                .font(.system(size: 15, weight: .heavy, design: .rounded))
+        }
     }
 
     private func medium(_ d: Draw) -> some View {
@@ -190,13 +242,20 @@ extension View {
 struct SSQLatestWidget: Widget {
     let kind: String = "SSQLatestWidget"
 
+    private var supportedFamilies: [WidgetFamily] {
+        if #available(iOSApplicationExtension 16.0, *) {
+            return [.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular]
+        }
+        return [.systemSmall, .systemMedium]
+    }
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: SSQProvider()) { entry in
             SSQWidgetView(entry: entry)
         }
         .configurationDisplayName("双色球最新开奖")
         .description("不用打开 App，直接看最新一期号码和开奖倒计时。")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies(supportedFamilies)
     }
 }
 

@@ -283,3 +283,72 @@ enum DrawSchedule {
         return f.string(from: date)
     }
 }
+
+// MARK: - 春节休市
+
+enum Holiday {
+    private static var gregorian: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? TimeZone(secondsFromGMT: 8 * 3600)!
+        return c
+    }
+
+    private static var chinese: Calendar {
+        var c = Calendar(identifier: .chinese)
+        c.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? TimeZone(secondsFromGMT: 8 * 3600)!
+        return c
+    }
+
+    /// 找出 date 附近（前 40 天 ~ 后 400 天）所有的农历正月初一
+    static func springFestivals(around date: Date = Date()) -> [Date] {
+        var out: [Date] = []
+        let cal = gregorian
+        guard var d = cal.date(byAdding: .day, value: -40, to: date),
+              let end = cal.date(byAdding: .day, value: 400, to: date) else { return [] }
+        while d < end {
+            let c = chinese.dateComponents([.month, .day], from: d)
+            if c.month == 1 && c.day == 1 {
+                out.append(d)
+            }
+            guard let next = cal.date(byAdding: .day, value: 1, to: d) else { break }
+            d = next
+        }
+        return out
+    }
+
+    /// 春节休市：除夕 ~ 正月初八
+    static func springBreakRange(around date: Date = Date()) -> (Date, Date)? {
+        let cal = gregorian
+        for s in springFestivals(around: date) {
+            guard let start = cal.date(byAdding: .day, value: -1, to: s),
+                  let end = cal.date(byAdding: .day, value: 7, to: s) else { continue }
+            if date >= cal.startOfDay(for: start) && date <= cal.startOfDay(for: end) {
+                return (start, end)
+            }
+        }
+        return nil
+    }
+
+    static func isSpringBreak(_ date: Date = Date()) -> Bool {
+        springBreakRange(around: date) != nil
+    }
+
+    /// 下一次休市开始日（用于提醒）
+    static func nextBreakStart(after date: Date = Date()) -> Date? {
+        let cal = gregorian
+        for s in springFestivals(around: date) {
+            if let start = cal.date(byAdding: .day, value: -1, to: s), start > date {
+                return cal.startOfDay(for: start)
+            }
+        }
+        return nil
+    }
+
+    static func text(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日"
+        return f.string(from: d)
+    }
+}
