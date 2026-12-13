@@ -273,7 +273,20 @@ struct TicketRow: View {
 
             Spacer(minLength: 4)
 
-            if let h = hit {
+            if store.isPending(ticket) {
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("待开奖")
+                        .font(F(12.5, .bold))
+                        .foregroundColor(T.blue)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(T.softBlue))
+                    Text("下一期开奖后自动对奖")
+                        .font(F(10.5))
+                        .foregroundColor(T.faint)
+                        .lineLimit(1)
+                }
+            } else if let h = hit {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(h.isWinner ? h.levelName : "没中")
                         .font(F(12.5, .bold))

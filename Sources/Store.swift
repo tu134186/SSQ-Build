@@ -204,9 +204,28 @@ final class Store: ObservableObject {
         saveTickets()
     }
 
+    /// 这一注是否在最新一期开奖之后才记的（还没参加开奖）
+    func isPending(_ t: Ticket) -> Bool {
+        guard let d = latest else { return false }
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
+        guard let day = f.date(from: d.dateText) else { return false }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
+        guard let drawTime = cal.date(bySettingHour: 21, minute: 15, second: 0, of: day) else { return false }
+        return t.createdAt > drawTime
+    }
+
     func hit(for t: Ticket) -> HitInfo? {
         guard let d = latest else { return nil }
+        if isPending(t) { return nil }
         return Judge.hit(ticket: t, draw: d)
+    }
+
+    /// 等待开奖的注数
+    var pendingCount: Int {
+        tickets.filter { isPending($0) }.count   // 注意：isPending 用 self.latest
     }
 
     // MARK: - 账本

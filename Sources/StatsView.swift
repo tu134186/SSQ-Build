@@ -316,7 +316,7 @@ struct StatsView: View {
                     .buttonStyle(PressableStyle())
                 }
             } else {
-                Text("按最近 50 期的热度、遗漏、奇偶/大小比例，让 DeepSeek 给一注参考号码。慢的话要等 10 秒。")
+                Text("按最近 50 期的热度、遗漏、奇偶/大小比例，让 DeepSeek 给下一期一注参考号码。保存后显示「待开奖」，开奖后自动对奖。慢的话要等 10 秒。")
                     .font(F(11.5))
                     .foregroundColor(T.sub)
                     .lineSpacing(3)
