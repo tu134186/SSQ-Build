@@ -3,8 +3,27 @@ import SwiftUI
 struct TicketsView: View {
     @EnvironmentObject var store: Store
     @State private var showPicker = false
+    @State private var selecting = false
+    @State private var selected: Set<UUID> = []
+    @State private var confirmDelete = false
 
     private var ledgerCard: some View { LedgerCard() }
+
+    private func selectionCircle(_ on: Bool) -> some View {
+        ZStack {
+            Circle()
+                .fill(on ? T.red : T.card)
+                .frame(width: 22, height: 22)
+            Circle()
+                .strokeBorder(on ? T.red : T.line, lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+            if on {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.white)
+            }
+        }
+    }
 
     private var subtitle: String {
         if store.tickets.isEmpty { return "把买过的号码存进来，开奖自动算" }
@@ -18,9 +37,22 @@ struct TicketsView: View {
     var body: some View {
         VStack(spacing: 0) {
             PageHeader("我的号码", subtitle: subtitle) {
-                Button {
-                    showPicker = true
-                } label: {
+                HStack(spacing: 10) {
+                    if !store.tickets.isEmpty {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) {
+                                selecting.toggle()
+                                selected.removeAll()
+                            }
+                        } label: {
+                            Text(selecting ? "完成" : "多选")
+                                .font(F(12.5, .semibold))
+                                .foregroundColor(T.sub)
+                        }
+                    }
+                    Button {
+                        showPicker = true
+                    } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "plus")
                             .font(F(12, .bold))
@@ -32,7 +64,8 @@ struct TicketsView: View {
                     .padding(.vertical, 9)
                     .background(Capsule().fill(T.red))
                 }
-                .buttonStyle(PressableStyle())
+                    .buttonStyle(PressableStyle())
+                }
             }
 
             ScrollView(showsIndicators: false) {
@@ -52,7 +85,23 @@ struct TicketsView: View {
                                 .padding(.bottom, 2)
                         }
                         ForEach(store.tickets) { t in
-                            TicketRow(ticket: t)
+                            if selecting {
+                                Button {
+                                    if selected.contains(t.id) {
+                                        selected.remove(t.id)
+                                    } else {
+                                        selected.insert(t.id)
+                                    }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        selectionCircle(selected.contains(t.id))
+                                        TicketRow(ticket: t, showActions: false)
+                                    }
+                                }
+                                .buttonStyle(PressableStyle())
+                            } else {
+                                TicketRow(ticket: t)
+                            }
                         }
 
                         Button {
@@ -124,6 +173,7 @@ struct LedgerCard: View {
 
 struct TicketRow: View {
     let ticket: Ticket
+    var showActions: Bool = true
     @EnvironmentObject var store: Store
 
     private var hit: HitInfo? { store.hit(for: ticket) }

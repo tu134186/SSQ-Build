@@ -178,6 +178,16 @@ final class Store: ObservableObject {
         saveTickets()
     }
 
+    @discardableResult
+    func deleteTickets(ids: Set<UUID>) -> Int {
+        let n = tickets.filter { ids.contains($0.id) }.count
+        guard n > 0 else { return 0 }
+        tickets.removeAll { ids.contains($0.id) }
+        saveTickets()
+        toast = "已删除 \(n) 注"
+        return n
+    }
+
     func deleteTickets(at offsets: IndexSet) {
         tickets.remove(atOffsets: offsets)
         saveTickets()
