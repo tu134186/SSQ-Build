@@ -43,7 +43,7 @@ enum AppPref {
 }
 
 enum Keychain {
-    static func set(_ value: String, for key: String) {
+    static func set(_ value: String, forKey key: String) {
         let data = Data(value.utf8)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
