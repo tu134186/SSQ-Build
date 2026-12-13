@@ -83,6 +83,9 @@ struct TicketsView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 26)
             }
+            .refreshable {
+                await store.refresh()
+            }
         }
         .sheet(isPresented: $showPicker) {
             NumberPickerView().environmentObject(store)

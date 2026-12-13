@@ -5,8 +5,6 @@ import UIKit
 struct StatementView: View {
     @EnvironmentObject var store: Store
     @Environment(\.presentationMode) private var presentationMode
-    @State private var shareImage: UIImage?
-    @State private var showShare = false
     @State private var showFail = false
 
     private var wins: [(Ticket, WinRecord)] { store.winTimeline }
@@ -46,11 +44,6 @@ struct StatementView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 28)
                 }
-            }
-        }
-        .sheet(isPresented: $showShare) {
-            if let img = shareImage {
-                ActivityView(items: [img])
             }
         }
         .alert("图片没生成出来", isPresented: $showFail) {
@@ -233,8 +226,7 @@ struct StatementView: View {
             let renderer = ImageRenderer(content: poster)
             renderer.scale = 3
             if let img = renderer.uiImage {
-                shareImage = img
-                showShare = true
+                ShareUtil.present([img])
                 return
             }
         }

@@ -93,7 +93,7 @@ final class Store: ObservableObject {
         loadingMore = true
         do {
             let next = loadedPage + 1
-            let list = try await Api.fetch(limit: 100, page: next)
+            let list = try await Api.fetch(limit: next * 100, page: next)
             if list.isEmpty {
                 hasMoreHistory = false
             } else {

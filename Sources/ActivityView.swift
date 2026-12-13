@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// 系统分享面板（存图、发微信、复制）
 extension View {
     /// iOS 16 起账单页可以半屏弹出，内容少时不至于下面空一大片
     @ViewBuilder
@@ -11,6 +10,29 @@ extension View {
         } else {
             self
         }
+    }
+}
+
+/// 系统分享面板：直接从最顶层控制器弹出，避免第一次出现空白
+enum ShareUtil {
+    static func present(_ items: [Any]) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+        guard let window = scene?.windows.first(where: { $0.isKeyWindow }) ?? scene?.windows.first,
+              var top = window.rootViewController else { return }
+        while let presented = top.presentedViewController {
+            top = presented
+        }
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let pop = vc.popoverPresentationController {
+            pop.sourceView = top.view
+            pop.sourceRect = CGRect(x: top.view.bounds.midX,
+                                    y: top.view.bounds.midY,
+                                    width: 0,
+                                    height: 0)
+            pop.permittedArrowDirections = []
+        }
+        top.present(vc, animated: true)
     }
 }
 

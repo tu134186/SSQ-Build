@@ -331,38 +331,6 @@ extension PageHeader where Trailing == EmptyView {
     }
 }
 
-struct RefreshButton: View {
-    @EnvironmentObject var store: Store
-    @State private var spinning = false
-
-    var body: some View {
-        Button {
-            Task { await store.refresh() }
-        } label: {
-            Image(systemName: "arrow.clockwise")
-                .font(F(15, .bold))
-                .foregroundColor(T.red)
-                .rotationEffect(Angle(degrees: spinning ? 360 : 0))
-                .frame(width: 38, height: 38)
-                .background(Circle().fill(T.card))
-                .overlay(Circle().strokeBorder(T.line, lineWidth: 1))
-        }
-        .buttonStyle(PressableStyle())
-        .disabled(store.loading)
-        .onChange(of: store.loading) { loading in
-            if loading {
-                withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) {
-                    spinning = true
-                }
-            } else {
-                withAnimation(.linear(duration: 0.2)) {
-                    spinning = false
-                }
-            }
-        }
-    }
-}
-
 struct ErrorBar: View {
     let text: String
     var body: some View {

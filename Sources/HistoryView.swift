@@ -7,9 +7,7 @@ struct HistoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader("历史开奖", subtitle: store.draws.isEmpty ? "还没有数据" : "最近 \(store.draws.count) 期") {
-                RefreshButton()
-            }
+            PageHeader("历史开奖", subtitle: store.draws.isEmpty ? "还没有数据" : "最近 \(store.draws.count) 期")
 
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 8) {
@@ -55,6 +53,9 @@ struct HistoryView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 26)
+            }
+            .refreshable {
+                await store.refresh()
             }
         }
         .sheet(item: $selected) { d in
@@ -121,8 +122,6 @@ struct DrawDetailView: View {
     let draw: Draw
     @EnvironmentObject var store: Store
     @Environment(\.presentationMode) private var presentationMode
-    @State private var shareImage: UIImage?
-    @State private var showShare = false
     @State private var showFail = false
 
     var body: some View {
@@ -234,11 +233,6 @@ struct DrawDetailView: View {
                 }
             }
         }
-        .sheet(isPresented: $showShare) {
-            if let img = shareImage {
-                ActivityView(items: [img])
-            }
-        }
         .alert("图片没生成出来", isPresented: $showFail) {
             Button("好", role: .cancel) {}
         } message: {
@@ -252,8 +246,7 @@ struct DrawDetailView: View {
             let renderer = ImageRenderer(content: poster)
             renderer.scale = 3
             if let img = renderer.uiImage {
-                shareImage = img
-                showShare = true
+                ShareUtil.present([img])
                 return
             }
         }

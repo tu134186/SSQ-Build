@@ -14,10 +14,7 @@ struct LatestView: View {
     var body: some View {
         VStack(spacing: 0) {
             PageHeader("双色球", subtitle: subtitle) {
-                HStack(spacing: 8) {
-                    SettingsButton { showSettings = true }
-                    RefreshButton()
-                }
+                SettingsButton { showSettings = true }
             }
 
             ScrollView(showsIndicators: false) {
@@ -49,6 +46,9 @@ struct LatestView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 26)
+            }
+            .refreshable {
+                await store.refresh()
             }
         }
         .sheet(isPresented: $showSettings) {

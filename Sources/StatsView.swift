@@ -63,6 +63,9 @@ struct StatsView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 26)
             }
+            .refreshable {
+                await store.refresh()
+            }
         }
     }
 
