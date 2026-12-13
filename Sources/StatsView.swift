@@ -272,7 +272,7 @@ struct StatsView: View {
                     .foregroundColor(T.faint)
             }
 
-            if !AppPref.hasAIKey {
+            if !store.aiKeySet {
                 Text("还没填 DeepSeek API Key。到右上角齿轮 →「DeepSeek AI 选号」里填自己的 Key，就能让 AI 按最近 50 期数据给一注参考。")
                     .font(F(11.5))
                     .foregroundColor(T.sub)

@@ -19,6 +19,7 @@ final class Store: ObservableObject {
     @Published var aiPick: AIPick?
     @Published var aiLoading = false
     @Published var aiError: String?
+    @Published var aiKeySet: Bool = AppPref.hasAIKey
 
     private let cacheKey = "ssq_draws_v1"
     private let cacheTimeKey = "ssq_draws_time_v1"

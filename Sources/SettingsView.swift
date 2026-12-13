@@ -277,6 +277,7 @@ struct SettingsView: View {
             Button {
                 AppPref.aiKey = aiKey.trimmingCharacters(in: .whitespacesAndNewlines)
                 AppPref.aiModel = aiModel
+                store.aiKeySet = AppPref.hasAIKey
                 store.toast = AppPref.hasAIKey ? "Key 已保存" : "Key 已清空"
             } label: {
                 Text("保存 Key")
