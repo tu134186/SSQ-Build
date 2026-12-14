@@ -443,7 +443,7 @@ struct Sparkline: View {
                         else { p.addLine(to: CGPoint(x: x, y: y)) }
                     }
                 }
-                .stroke(color, style: StrokeStyle(lineWidth: 1.8, lineJoin: .round, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
 
                 if let last = values.last {
                     let x = CGFloat(values.count - 1) * step
