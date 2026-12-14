@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow: hidden; }
+  body {
+    width: 900px; height: 1200px;
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: linear-gradient(150deg, #C62828 0%, #8E1116 55%, #5E080C 100%);
+    color: #fff; padding: 56px 52px; position: relative; overflow: hidden;
+  }
+  .glow {
+    position: absolute; width: 620px; height: 620px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.16), transparent 65%);
+    top: -260px; right: -200px; transform: translate(0,0); pointer-events: none;
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; position: relative; }
+  .brand { font-size: 26px; font-weight: 700; letter-spacing: 2px; opacity: .92; }
+  .date { font-size: 20px; opacity: .55; }
+  h1 { font-size: 76px; font-weight: 800; margin-top: 54px; letter-spacing: -1px; }
+  .sub { font-size: 24px; opacity: .65; margin-top: 10px; }
+  .divider { height: 2px; background: rgba(255,255,255,.18); margin: 42px 0 34px; }
+  .section { margin-bottom: 34px; }
+  .tag {
+    display: inline-block; font-size: 20px; font-weight: 700; padding: 7px 18px;
+    border-radius: 999px; margin-bottom: 18px; letter-spacing: 1px;
+  }
+  .tag.fix { background: rgba(255,255,255,.92); color: #B71C1C; }
+  .tag.new { background: rgba(255,214,102,.95); color: #6B3E00; }
+  .tag.sync { background: rgba(140,200,255,.92); color: #0B3A66; }
+  .item { display: flex; gap: 14px; margin-bottom: 16px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #FFD666; margin-top: 14px; flex: none; }
+  .txt { font-size: 27px; line-height: 1.55; font-weight: 500; }
+  .txt small { display: block; font-size: 20px; opacity: .62; font-weight: 400; margin-top: 4px; }
+  .foot {
+    position: absolute; left: 52px; right: 52px; bottom: 44px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 19px; opacity: .55;
+  }
+  .pill { border: 1px solid rgba(255,255,255,.3); padding: 6px 14px; border-radius: 999px; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="top">
+    <div class="brand">双色球 · 更新说明</div>
+    <div class="date">2026-12-13</div>
+  </div>
+
+  <h1>v1.4.1</h1>
+  <div class="sub">相比 1.4.0</div>
+
+  <div class="divider"></div>
+
+  <div class="section">
+    <div class="tag fix">优 化</div>
+    <div class="item">
+      <div class="dot"></div>
+      <div class="txt">更新更清楚
+        <small>底部改成「刚刚 / X 分钟前」；超过 30 分钟会变金色，提醒你下拉刷新</small>
+      </div>
+    </div>
+    <div class="item">
+      <div class="dot"></div>
+      <div class="txt">下拉有反馈
+        <small>刷新完成后提示「已是最新」，不再是转个圈就没动静</small>
+      </div>
+    </div>
+    <div class="item">
+      <div class="dot"></div>
+      <div class="txt">断网自动恢复
+        <small>失败后 30 秒会自己悄悄再试一次，不用你手动点</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="tag new">体 验</div>
+    <div class="item">
+      <div class="dot"></div>
+      <div class="txt">切页不丢滚动位置
+        <small>四个页面常驻，历史翻到一半切走再回来，还在原位置</small>
+      </div>
+    </div>
+    <div class="item">
+      <div class="dot"></div>
+      <div class="txt">海报更清楚
+        <small>账单和开奖海报背景加深，深色环境下文字更清楚</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="tag sync">双 端</div>
+    <div class="item">
+      <div class="dot"></div>
+      <div class="txt">苹果和安卓一起改
+        <small>以上优化两端同步，行为一致</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>双色球 v1.4.1</span>
+    <span class="pill">iPhone + 安卓</span>
+  </div>
+</body>
+</html>

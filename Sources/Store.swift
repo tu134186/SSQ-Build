@@ -413,6 +413,16 @@ final class Store: ObservableObject {
 
     // MARK: - 缓存
 
+    /// 断网时 30 秒后自动再试一次（不打扰用户）
+    private func scheduleRetry() {
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            guard !Task.isCancelled else { return }
+            await self?.refresh(silent: true)
+        }
+    }
+
     private func loadCache() {
         let d = UserDefaults.standard
         if let data = d.data(forKey: cacheKey),
