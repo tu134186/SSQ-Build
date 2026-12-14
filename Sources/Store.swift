@@ -51,6 +51,7 @@ final class Store: ObservableObject {
 
     private var lastRefreshAt: Date = .distantPast
     private var retryTask: Task<Void, Never>?
+    private var retryCount = 0
 
     @MainActor
     func refresh(silent: Bool = false, force: Bool = false, manual: Bool = false) async {
@@ -77,6 +78,7 @@ final class Store: ObservableObject {
             lastUpdated = Date()
             errorText = nil
             retryTask?.cancel()
+            retryCount = 0
             saveCache()
             if manual {
                 toast = "已是最新"
@@ -132,6 +134,8 @@ final class Store: ObservableObject {
     private func recordHits(draw: Draw) {
         var changed = false
         for i in tickets.indices {
+            // 开奖之后才记的票没参加这期，不能记中奖
+            if isPending(tickets[i]) { continue }
             if tickets[i].history[draw.code] != nil { continue }
             let h = Judge.hit(ticket: tickets[i], draw: draw)
             if h.isWinner {
@@ -149,6 +153,7 @@ final class Store: ObservableObject {
     private func notifyWinners(draw: Draw) {
         guard AppPref.notifyWin, !tickets.isEmpty else { return }
         let winners: [(Ticket, HitInfo)] = tickets.compactMap { t in
+            if isPending(t) { return nil }
             let h = Judge.hit(ticket: t, draw: draw)
             return h.isWinner ? (t, h) : nil
         }
@@ -311,34 +316,23 @@ final class Store: ObservableObject {
         toast = "已标记为兑奖"
     }
 
+    private var heldCache: [UUID: Int] = [:]
+    private var heldCacheKey = ""
+
     /// 这注买入后已经开过几期（守了几期）
     func heldPeriods(_ t: Ticket) -> Int {
+        let key = draws.first?.code ?? ""
+        if heldCacheKey != key {
+            heldCache.removeAll()
+            heldCacheKey = key
+        }
+        if let v = heldCache[t.id] { return v }
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         let start = f.string(from: t.createdAt)
-        return draws.filter { $0.dateText >= start }.count
-    }
-
-    struct MonthSpent {
-        var spent: Int = 0
-        var tickets: Int = 0
-    }
-
-    var monthSpent: MonthSpent {
-        let cal = Calendar.current
-        let now = Date()
-        var m = MonthSpent()
-        for t in tickets where cal.isDate(t.createdAt, equalTo: now, toGranularity: .month) {
-            m.spent += t.cost
-            m.tickets += 1
-        }
-        return m
-    }
-
-    /// 预算是否已超
-    var overBudget: Bool {
-        let b = AppPref.monthlyBudget
-        return b > 0 && monthSpent.spent > b
+        let n = draws.filter { $0.dateText >= start }.count
+        heldCache[t.id] = n
+        return n
     }
 
     struct Yearly {
@@ -415,6 +409,8 @@ final class Store: ObservableObject {
 
     /// 断网时 30 秒后自动再试一次（不打扰用户）
     private func scheduleRetry() {
+        guard retryCount < 3 else { return }
+        retryCount += 1
         retryTask?.cancel()
         retryTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 30_000_000_000)

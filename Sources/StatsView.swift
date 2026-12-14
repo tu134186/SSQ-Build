@@ -397,17 +397,20 @@ struct TrendCard: View {
     }
 
     private func trendRow(title: String, values: [Int], range: ClosedRange<Int>, color: Color, suffix: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let avg = values.isEmpty ? 0 : values.reduce(0, +) / values.count
+        let last = values.last ?? 0
+        return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Text(title)
                     .font(F(12, .semibold))
                     .foregroundColor(T.sub)
                 Spacer()
-                if let last = values.last {
-                    Text("\(last)\(suffix)")
-                        .font(F(13, .bold, design: .rounded))
-                        .foregroundColor(color)
-                }
+                Text("均值 \(avg)")
+                    .font(F(10.5, .medium))
+                    .foregroundColor(T.faint)
+                Text("上期 \(last)\(suffix)")
+                    .font(F(12.5, .bold, design: .rounded))
+                    .foregroundColor(color)
             }
             Sparkline(values: values, range: range, color: color)
         }
@@ -427,13 +430,6 @@ struct Sparkline: View {
             let span = max(1, range.upperBound - range.lowerBound)
 
             ZStack {
-                Path { p in
-                    p.move(to: CGPoint(x: 0, y: h))
-                    p.addLine(to: CGPoint(x: 0, y: 0))
-                }
-                .stroke(T.line.opacity(0.6), lineWidth: 1)
-                .frame(height: h)
-
                 Path { p in
                     for (i, v) in values.enumerated() {
                         let x = CGFloat(i) * step

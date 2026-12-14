@@ -272,7 +272,9 @@ struct MyTicketHits: View {
     @EnvironmentObject var store: Store
 
     private var hits: [(Ticket, HitInfo)] {
-        store.tickets.map { ($0, Judge.hit(ticket: $0, draw: draw)) }
+        store.tickets
+            .filter { !store.isPending($0) }
+            .map { ($0, Judge.hit(ticket: $0, draw: draw)) }
     }
 
     var body: some View {

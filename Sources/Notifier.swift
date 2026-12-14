@@ -54,10 +54,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
         let content = UNMutableNotificationContent()
         content.title = "你的号码中奖了"
-        content.body = "第 \(draw.code) 期：\(winners.count) 注中奖"
-            + (best != nil ? "，最高\(best!.1.levelName)" : "")
-            + (money > 0 ? "，固定奖金约 \(money) 元" : "")
-            + "。点开看看。"
+        var body = "第 \(draw.code) 期：\(winners.count) 注中奖"
+        if let best = best {
+            body += "，最高\(best.1.levelName)"
+        }
+        if money > 0 {
+            body += "，固定奖金约 \(money) 元"
+        }
+        content.body = body + "。点开看看。"
         content.sound = .default
         let req = UNNotificationRequest(identifier: winID, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req)
