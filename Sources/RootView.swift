@@ -352,11 +352,24 @@ struct ErrorBar: View {
 struct FooterNote: View {
     @EnvironmentObject var store: Store
 
+    private var minutesAgo: Int? {
+        guard let d = store.lastUpdated else { return nil }
+        return max(0, Int(-d.timeIntervalSinceNow / 60))
+    }
+
     private var updatedText: String {
         guard let d = store.lastUpdated else { return "还没有更新过" }
+        let sec = Int(-d.timeIntervalSinceNow)
+        if sec < 60 { return "刚刚更新" }
+        if sec < 3600 { return "\(sec / 60) 分钟前更新" }
+        if sec < 86400 { return "\(sec / 3600) 小时前更新" }
         let f = DateFormatter()
         f.dateFormat = "M月d日 HH:mm"
-        return "更新于 " + f.string(from: d)
+        return f.string(from: d) + " 更新"
+    }
+
+    private var stale: Bool {
+        (minutesAgo ?? 0) >= 30
     }
 
     var body: some View {

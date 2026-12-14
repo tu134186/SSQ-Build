@@ -50,9 +50,10 @@ final class Store: ObservableObject {
     }
 
     private var lastRefreshAt: Date = .distantPast
+    private var retryTask: Task<Void, Never>?
 
     @MainActor
-    func refresh(silent: Bool = false, force: Bool = false) async {
+    func refresh(silent: Bool = false, force: Bool = false, manual: Bool = false) async {
         if loading { return }
         // 3 秒内重复触发就直接忽略（回前台、定时器、onAppear 会撞在一起）
         if !force && Date().timeIntervalSince(lastRefreshAt) < 3 { return }
@@ -75,7 +76,11 @@ final class Store: ObservableObject {
             if loadedPage == 1 { hasMoreHistory = list.count >= 100 }
             lastUpdated = Date()
             errorText = nil
+            retryTask?.cancel()
             saveCache()
+            if manual {
+                toast = "已是最新"
+            }
 
             if let d = draws.first {
                 recordHits(draw: d)
@@ -92,6 +97,7 @@ final class Store: ObservableObject {
             if !silent || draws.isEmpty {
                 errorText = (error as? ApiError)?.errorDescription ?? "刷新失败，稍后再试"
             }
+            scheduleRetry()
             return
         }
         loading = false
@@ -311,6 +317,28 @@ final class Store: ObservableObject {
         f.dateFormat = "yyyy-MM-dd"
         let start = f.string(from: t.createdAt)
         return draws.filter { $0.dateText >= start }.count
+    }
+
+    struct MonthSpent {
+        var spent: Int = 0
+        var tickets: Int = 0
+    }
+
+    var monthSpent: MonthSpent {
+        let cal = Calendar.current
+        let now = Date()
+        var m = MonthSpent()
+        for t in tickets where cal.isDate(t.createdAt, equalTo: now, toGranularity: .month) {
+            m.spent += t.cost
+            m.tickets += 1
+        }
+        return m
+    }
+
+    /// 预算是否已超
+    var overBudget: Bool {
+        let b = AppPref.monthlyBudget
+        return b > 0 && monthSpent.spent > b
     }
 
     struct Yearly {

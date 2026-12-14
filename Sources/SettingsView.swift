@@ -80,6 +80,8 @@ struct SettingsView: View {
             }
         }
         .sheet(isPresented: $showImport) { importSheet }
+        .onAppear {
+        }
         .sheet(isPresented: $showShops) {
             ShopsView()
         }

@@ -23,8 +23,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tu.ssq
         PRODUCT_NAME: SSQ
-        MARKETING_VERSION: "1.4.0"
-        CURRENT_PROJECT_VERSION: "15"
+        MARKETING_VERSION: "1.4.1"
+        CURRENT_PROJECT_VERSION: "16"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
@@ -37,8 +37,8 @@ targets:
       properties:
         CFBundleDisplayName: 双色球
         CFBundleName: SSQ
-        CFBundleShortVersionString: "1.4.0"
-        CFBundleVersion: "15"
+        CFBundleShortVersionString: "1.4.1"
+        CFBundleVersion: "16"
         LSRequiresIPhoneOS: true
         UIUserInterfaceStyle: Light
         UIRequiresFullScreen: true

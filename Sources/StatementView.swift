@@ -281,7 +281,7 @@ struct YearPoster: View {
         .padding(22)
         .background(
             LinearGradient(
-                colors: [Color(hex: 0xC62828), Color(hex: 0x7A0E12)],
+                colors: [Color(hex: 0xB71C1C), Color(hex: 0x3E0407)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

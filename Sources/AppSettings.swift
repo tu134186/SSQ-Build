@@ -28,6 +28,12 @@ enum AppPref {
         set { d.set(newValue, forKey: "notify_win") }
     }
 
+    /// 每月预算，0 = 不启用
+    static var monthlyBudget: Int {
+        get { d.integer(forKey: "monthly_budget") }
+        set { d.set(max(0, newValue), forKey: "monthly_budget") }
+    }
+
     // AI
     static var aiModel: String {
         get { d.string(forKey: "ai_model") ?? "deepseek-chat" }
