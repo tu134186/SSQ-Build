@@ -23,8 +23,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tu.ssq
         PRODUCT_NAME: SSQ
-        MARKETING_VERSION: "1.3.9"
-        CURRENT_PROJECT_VERSION: "14"
+        MARKETING_VERSION: "1.4.0"
+        CURRENT_PROJECT_VERSION: "15"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
@@ -37,13 +37,14 @@ targets:
       properties:
         CFBundleDisplayName: 双色球
         CFBundleName: SSQ
-        CFBundleShortVersionString: "1.3.9"
-        CFBundleVersion: "14"
+        CFBundleShortVersionString: "1.4.0"
+        CFBundleVersion: "15"
         LSRequiresIPhoneOS: true
         UIUserInterfaceStyle: Light
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false
         NSFaceIDUsageDescription: 用于解锁双色球，保护你的号码和金额
+        NSLocationWhenInUseUsageDescription: 用于查找你附近的福利彩票店
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
         UILaunchScreen: {}

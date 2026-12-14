@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage("ai_model") private var aiModel = "deepseek-chat"
     @AppStorage("app_lock") private var appLock = false
     @State private var showStatement = false
+    @State private var showShops = false
 
     @State private var aiKey: String = AppPref.aiKey
     @State private var showKey = false
@@ -48,6 +49,7 @@ struct SettingsView: View {
                         appearanceCard
                         securityCard
                         ticketCard
+                        shopsCard
                         aiCard
                         aboutCard
                     }
@@ -78,6 +80,9 @@ struct SettingsView: View {
             }
         }
         .sheet(isPresented: $showImport) { importSheet }
+        .sheet(isPresented: $showShops) {
+            ShopsView()
+        }
         .sheet(isPresented: $showStatement) {
             StatementView()
                 .environmentObject(store)
@@ -171,6 +176,18 @@ struct SettingsView: View {
                 )
         }
         .buttonStyle(PressableStyle())
+    }
+
+    private var shopsCard: some View {
+        VStack(spacing: 0) {
+            cardTitle("附近", icon: "mappin.and.ellipse")
+            actionButton("找附近福利彩票店", icon: "location.fill") {
+                showShops = true
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
+        }
+        .cardStyle()
     }
 
     // MARK: - 安全

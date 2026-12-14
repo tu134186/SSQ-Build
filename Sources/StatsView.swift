@@ -48,6 +48,7 @@ struct StatsView: View {
                     if recent.isEmpty {
                         LoadingCard()
                     } else {
+                        TrendCard(recent: recent)
                         redCard
                         blueCard
                         omissionCard
@@ -362,5 +363,99 @@ struct StatsView: View {
         pool.shuffle()
         picked = Array(pool.prefix(6)).sorted()
         pickedBlue = Int.random(in: 1...16)
+    }
+}
+
+
+// MARK: - 走势图
+
+struct TrendCard: View {
+    let recent: [Draw]
+
+    private var sums: [Int] { recent.reversed().map { $0.reds.reduce(0, +) } }
+    private var spans: [Int] { recent.reversed().map { ($0.reds.max() ?? 0) - ($0.reds.min() ?? 0) } }
+    private var odds: [Int] { recent.reversed().map { $0.reds.filter { $0 % 2 == 1 }.count } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("走势")
+                    .font(F(14, .bold))
+                    .foregroundColor(T.ink)
+                Spacer()
+                Text("近 \(recent.count) 期，从旧到新")
+                    .font(F(10.5))
+                    .foregroundColor(T.faint)
+            }
+
+            trendRow(title: "和值", values: sums, range: 21...183, color: T.red, suffix: "")
+            trendRow(title: "跨度", values: spans, range: 0...33, color: T.blue, suffix: "")
+            trendRow(title: "奇数个数", values: odds, range: 0...6, color: T.gold, suffix: " 个")
+        }
+        .padding(15)
+        .cardStyle()
+    }
+
+    private func trendRow(title: String, values: [Int], range: ClosedRange<Int>, color: Color, suffix: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(F(12, .semibold))
+                    .foregroundColor(T.sub)
+                Spacer()
+                if let last = values.last {
+                    Text("\(last)\(suffix)")
+                        .font(F(13, .bold, design: .rounded))
+                        .foregroundColor(color)
+                }
+            }
+            Sparkline(values: values, range: range, color: color)
+        }
+    }
+}
+
+struct Sparkline: View {
+    let values: [Int]
+    let range: ClosedRange<Int>
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let step = values.count > 1 ? w / CGFloat(values.count - 1) : w
+            let span = max(1, range.upperBound - range.lowerBound)
+
+            ZStack {
+                Path { p in
+                    p.move(to: CGPoint(x: 0, y: h))
+                    p.addLine(to: CGPoint(x: 0, y: 0))
+                }
+                .stroke(T.line.opacity(0.6), lineWidth: 1)
+                .frame(height: h)
+
+                Path { p in
+                    for (i, v) in values.enumerated() {
+                        let x = CGFloat(i) * step
+                        let t = CGFloat(v - range.lowerBound) / CGFloat(span)
+                        let y = h - max(0, min(1, t)) * h
+                        if i == 0 { p.move(to: CGPoint(x: x, y: y)) }
+                        else { p.addLine(to: CGPoint(x: x, y: y)) }
+                    }
+                }
+                .stroke(color, style: StrokeStyle(lineWidth: 1.8, lineJoin: .round, lineCap: .round))
+
+                if let last = values.last {
+                    let x = CGFloat(values.count - 1) * step
+                    let t = CGFloat(last - range.lowerBound) / CGFloat(span)
+                    let y = h - max(0, min(1, t)) * h
+                    Circle()
+                        .fill(color)
+                        .frame(width: 6, height: 6)
+                        .position(x: min(max(3, x), w - 3), y: y)
+                }
+            }
+        }
+        .frame(height: 44)
     }
 }
